@@ -7,6 +7,9 @@ actor Transcriber {
     private static let minimumSamples = Recorder.sampleRate * 3 / 10
 
     private var loading: Task<AsrManager, Error>?
+    /// Queues transcriptions. Core ML would load the model again for every parallel one, and that takes up to
+    /// a minute if macOS has deleted the compiled model from its cache, which happens when disk space runs low.
+    private var lastRun: Task<String, Error>?
     private var activeVocabulary: [String] = []
     private var onStatus: (@Sendable (AppStatus.Model) -> Void)?
     /// Set when the files are complete but unusable. The next attempt then downloads them again.
@@ -46,6 +49,16 @@ actor Transcriber {
         _ samples: [Float], vocabulary: [String] = [], reuse: BatchWindowReuseContext? = nil
     ) async throws -> String {
         guard samples.count >= Self.minimumSamples else { return "" }
+        let previous = lastRun
+        let run = Task {
+            _ = await previous?.result
+            return try await transcribeNow(samples, vocabulary: vocabulary, reuse: reuse)
+        }
+        lastRun = run
+        return try await run.value
+    }
+
+    private func transcribeNow(_ samples: [Float], vocabulary: [String], reuse: BatchWindowReuseContext?) async throws -> String {
         let manager = try await load()
         if vocabulary != activeVocabulary {
             activeVocabulary = vocabulary
@@ -71,7 +84,7 @@ actor Transcriber {
             onStatus?(.loading)
             models = try AsrModels.loadLocal(from: directory)
         }
-        let manager = AsrManager(models: models)
+        let manager = AsrManager(config: ASRConfig(parallelChunkConcurrency: 1), models: models)
         // The first run is much slower, so do it now.
         _ = try await Self.run(manager, [Float](repeating: 0, count: Recorder.sampleRate))
         return manager

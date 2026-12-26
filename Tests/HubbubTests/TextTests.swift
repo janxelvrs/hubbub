@@ -121,6 +121,7 @@ struct StoreTests {
 }
 
 /// Needs the downloaded model: HUBBUB_TEST_WAV=/path/file.wav swift test
+@Suite(.serialized)
 struct LivePreviewTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["HUBBUB_TEST_WAV"] != nil))
     func previewsDoNotChangeFinalText() async throws {
@@ -139,5 +140,24 @@ struct LivePreviewTests {
         let final = try await transcriber.transcribe(samples, reuse: reuse)
         print("Endergebnis \(clock.now - began)")
         #expect(final == direct)
+    }
+
+    /// macOS deletes the compiled model from the cache when disk space runs low. The loaded model must keep
+    /// working without it, otherwise the next dictation waits up to a minute for a new compilation.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HUBBUB_TEST_WAV"] != nil))
+    func staysFastWhenTheModelCacheIsPurged() async throws {
+        let path = ProcessInfo.processInfo.environment["HUBBUB_TEST_WAV"]!
+        let samples = try AudioConverter().resampleAudioFile(URL(fileURLWithPath: path))
+        let transcriber = Transcriber()
+        try await transcriber.load()
+        let cache = URL.cachesDirectory.appending(path: "\(ProcessInfo.processInfo.processName)/com.apple.e5rt.e5bundlecache")
+        try FileManager.default.removeItem(at: cache)
+        let began = ContinuousClock.now
+        async let long = transcriber.transcribe(samples)
+        async let short = transcriber.transcribe(Array(samples[..<48_000]))
+        _ = try await (long, short)
+        let time = ContinuousClock.now - began
+        print("After purge: \(time)")
+        #expect(time < .seconds(5))
     }
 }
