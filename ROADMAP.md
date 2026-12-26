@@ -4,8 +4,7 @@ Hubbub is for people who want to talk instead of type and never want to choose a
 
 ## Next
 
-- [ ] **First-run guide**: walk through both permissions and a first dictation
-- [ ] **Signed and notarized releases** with automatic updates
+- [ ] **Automatic updates**
 - [ ] **Interface in more languages**, starting with German
 
 ## Help wanted

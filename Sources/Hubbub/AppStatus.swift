@@ -26,6 +26,21 @@ final class AppStatus {
         microphoneAllowed = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
     }
 
+    /// macOS shows its own dialog only once. Afterwards the choice can only be changed in System Settings.
+    func requestMicrophone() async {
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+            _ = await AVCaptureDevice.requestAccess(for: .audio)
+        } else if !microphoneAllowed {
+            openMicrophoneSettings()
+        }
+        refreshMicrophone()
+    }
+
+    /// Adds the app to the Accessibility list. macOS then offers to open System Settings.
+    func requestAccessibility() {
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+    }
+
     func openMicrophoneSettings() { openPrivacySettings("Privacy_Microphone") }
     func openAccessibilitySettings() { openPrivacySettings("Privacy_Accessibility") }
 

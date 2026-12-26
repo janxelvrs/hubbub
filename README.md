@@ -46,7 +46,7 @@ You need Xcode 26 or later.
 bin/install.sh
 ```
 
-This builds the app, moves it to `/Applications`, and starts it. The speech model is downloaded on first launch.
+This builds the app, moves it to `/Applications`, and starts it. A short guide then walks you through both permissions, the download of the speech model, and a first dictation.
 
 Without an Apple Development certificate the app is signed ad hoc. It works, but macOS then asks for the Accessibility permission again after every build.
 

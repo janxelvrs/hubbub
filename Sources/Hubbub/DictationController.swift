@@ -122,7 +122,9 @@ final class DictationController {
         overlay.showTranscribing()
         // The text belongs where the user is now, even if they switch apps before it is ready.
         let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let field = Settings.isOn(Settings.learn) ? app.map { editWatcher.captureField(in: $0) } : nil
+        // Nothing to learn from in our own windows.
+        let learns = Settings.isOn(Settings.learn) && app != ProcessInfo.processInfo.processIdentifier
+        let field = learns ? app.map { editWatcher.captureField(in: $0) } : nil
         enqueue { [self] in
             // Record slightly longer, otherwise the last syllable is often cut off on release.
             try? await Task.sleep(for: .milliseconds(120))

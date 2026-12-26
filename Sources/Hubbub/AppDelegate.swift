@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = DictationController()
     private lazy var settingsWindow = SettingsWindow(
         dictionary: controller.dictionary, history: controller.history, status: status)
+    private lazy var welcomeWindow = WelcomeWindow(status: status, retryModel: { [unowned self] in loadModel() })
     private var menuBarItem: MenuBarItem?
     private let status = AppStatus()
 
@@ -25,16 +26,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onStart = { menuBarItem.close() }
 
         loadModel()
+        status.refreshMicrophone()
+        if !Settings.isOn(Settings.welcomed) { welcomeWindow.show() }
         Task {
-            _ = await AVCaptureDevice.requestAccess(for: .audio)
-            status.refreshMicrophone()
+            // The first-run guide explains the permissions and asks for them itself.
+            if Settings.isOn(Settings.welcomed) {
+                await status.requestMicrophone()
+                status.requestAccessibility()
+            }
             await activateHotkey()
         }
     }
 
-    /// Opening Hubbub again from Finder or Spotlight shows the settings.
+    /// Opening Hubbub again from Finder or Spotlight shows the settings, or the guide if it is unfinished.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        settingsWindow.show()
+        if Settings.isOn(Settings.welcomed) { settingsWindow.show() } else { welcomeWindow.show() }
         return false
     }
 
@@ -51,9 +57,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Asks once for the Accessibility permission, then waits until it is granted.
+    /// Waits until the Accessibility permission is granted.
     private func activateHotkey() async {
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         while !(AXIsProcessTrusted() && controller.hotkeys.start()) {
             try? await Task.sleep(for: .seconds(1.5))
         }

@@ -54,6 +54,7 @@ enum Settings {
     static let trailingSpace = "trailingSpace"
     static let saveHistory = "saveHistory"
     static let learn = "learnFromCorrections"
+    static let welcomed = "welcomed"  // the first-run guide was completed
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [

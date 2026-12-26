@@ -49,6 +49,11 @@ enum Microphone {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices
     }
 
+    /// Sentence for the interface.
+    static var inUse: String {
+        selected().map { "Now using \($0.localizedName)" } ?? "No usable microphone connected"
+    }
+
     /// The microphone the next recording starts with.
     static func selected() -> AVCaptureDevice? {
         let devices = connected()

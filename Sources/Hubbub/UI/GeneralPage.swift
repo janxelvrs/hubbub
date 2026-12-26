@@ -1,10 +1,8 @@
 import AVFoundation
-import ServiceManagement
 import SwiftUI
 
 struct GeneralPage: View {
     let status: AppStatus
-    @AppStorage(Settings.trigger) private var trigger = TriggerKey.rightCommand
     @AppStorage(Settings.microphoneID) private var microphoneID = ""
     @AppStorage(Settings.sounds) private var sounds = true
     @AppStorage(Settings.livePreview) private var livePreview = true
@@ -13,16 +11,14 @@ struct GeneralPage: View {
     @AppStorage(Settings.trailingSpace) private var trailingSpace = true
     @AppStorage(Settings.learn) private var learn = true
     @AppStorage(Settings.saveHistory) private var saveHistory = true
-    @State private var loginItem = SMAppService.mainApp.status == .enabled
-    @State private var loginError: String?
     @State private var microphones = Microphone.all()
 
     var body: some View {
         Page(title: "General", subtitle: "Speak anywhere. Everything stays on this Mac.") {
             permissions
-            keyCard
+            KeyCard()
             CardSection(title: "Recording") {
-                Row(icon: "mic.fill", title: "Microphone", detail: microphoneInUse) { microphonePicker }
+                Row(icon: "mic.fill", title: "Microphone", detail: Microphone.inUse) { microphonePicker }
                 RowDivider()
                 ToggleRow(
                     icon: "text.bubble.fill", title: "Live preview", detail: "Show the text while you speak",
@@ -51,9 +47,7 @@ struct GeneralPage: View {
                     icon: "clock.fill", title: "Save history",
                     detail: "Text only, never audio. Keeps the last \(HistoryStore.limit)", isOn: $saveHistory)
                 RowDivider()
-                ToggleRow(
-                    icon: "power", title: "Launch at login", detail: loginError,
-                    isOn: Binding(get: { loginItem }, set: setLoginItem))
+                LoginItemRow()
             }
         }
         .onAppear { microphones = Microphone.all() }
@@ -83,48 +77,6 @@ struct GeneralPage: View {
         }
     }
 
-    private var keyCard: some View {
-        HStack(spacing: 20) {
-            Text(trigger.symbol)
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
-                .frame(width: 68, height: 68)
-                .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.35)))
-            VStack(alignment: .leading, spacing: 5) {
-                Text(trigger.title).font(.system(size: 18, weight: .bold))
-                Text("Tap to start, tap again to stop.\nOr hold while you talk. Esc twice cancels.")
-                    .font(.system(size: 12, weight: .medium)).lineSpacing(2)
-            }
-            Spacer(minLength: 0)
-            Menu {
-                Picker("Key", selection: $trigger) {
-                    ForEach(TriggerKey.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                Text("Change")
-                    .font(.system(size: 12, weight: .semibold))
-                    .padding(.horizontal, 14)
-                    .frame(height: 30)
-                    .background(.white.opacity(0.2), in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel("Change recording key")
-        }
-        .foregroundStyle(.white)
-        .padding(20)
-        .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 18))
-    }
-
-    private var microphoneInUse: String {
-        Microphone.selected().map { "Now using \($0.localizedName)" } ?? "No usable microphone connected"
-    }
-
     private var microphonePicker: some View {
         Picker("Microphone", selection: $microphoneID) {
             Text("Automatic").tag("")
@@ -135,15 +87,5 @@ struct GeneralPage: View {
         }
         .labelsHidden()
         .frame(maxWidth: 220, alignment: .trailing)
-    }
-
-    private func setLoginItem(_ enabled: Bool) {
-        do {
-            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            loginError = nil
-        } catch {
-            loginError = error.localizedDescription
-        }
-        loginItem = SMAppService.mainApp.status == .enabled
     }
 }
