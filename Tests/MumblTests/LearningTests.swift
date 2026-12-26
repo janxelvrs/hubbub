@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+@testable import Mumbl
+
+struct CorrectionFinderTests {
+    private func find(_ a: String, _ b: String) -> [Correction] { CorrectionFinder.corrections(from: a, to: b) }
+
+    @Test func findsReplacedWords() {
+        #expect(find("Ich treffe Marleen, morgen.", "Ich treffe Marlene, morgen.") == [Correction(heard: "Marleen", corrected: "Marlene")])
+        #expect(find("Die Foo Bar ist da", "Die FooBAR ist da") == [Correction(heard: "Foo Bar", corrected: "FooBAR")])
+        #expect(find("mit Meria Kowalzki heute", "mit Merja Kowalski heute") == [
+            Correction(heard: "Meria", corrected: "Merja"), Correction(heard: "Kowalzki", corrected: "Kowalski"),
+        ])
+    }
+
+    @Test func ignoresEverythingElse() {
+        #expect(find("Das ist gut.", "Das ist gut. Und noch ein Satz mehr.").isEmpty)
+        #expect(find("Das ist wirklich gut", "Das ist gut").isEmpty)
+        #expect(find("das Auto ist rot", "das Fahrrad ist rot").isEmpty)
+        #expect(find("wir gehen heute", "Wir gehen heute!").isEmpty)
+        #expect(find("eins zwei drei vier fünf", "sechs sieben acht neun zehn").isEmpty)
+        #expect(find("", "Hallo").isEmpty)
+    }
+
+    @Test func locatesEditedRegion() {
+        #expect(CorrectionFinder.editedRegion(in: "Hallo NEU Ende", before: "Hallo ", after: " Ende") == "NEU")
+        #expect(CorrectionFinder.editedRegion(in: "", before: "Hallo ", after: "") == nil)
+        #expect(CorrectionFinder.editedRegion(in: "ab", before: "ab", after: "b") == nil)
+    }
+}
+
+@MainActor
+struct LearnerTests {
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "mumbl-\(UUID())")
+    private let real: Set<String> = ["ich", "gehen", "gehe", "mars", "bar", "mit", "treffe"]
+
+    private func make() -> (Learner, DictionaryStore) {
+        let store = DictionaryStore(file: folder.appending(path: "d.json"))
+        let real = real
+        return (Learner(dictionary: store, file: folder.appending(path: "l.json")) { real.contains($0.lowercased()) }, store)
+    }
+
+    @Test func learnsOnSecondCorrectionEvenAfterRestart() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(make().0.observe(original: "ich treffe Marleen", edited: "ich treffe Marlene").isEmpty)
+        let (learner, store) = make()
+        #expect(learner.observe(original: "mit marleen", edited: "mit Marlene").count == 1)
+        #expect(Replacer(store.rules).apply(to: "Marleen kommt") == "Marlene kommt")
+        #expect(DictionaryStore(file: store.file).replacements.first?.learned == true)
+    }
+
+    @Test func realWordsNeedMoreEvidenceAndGrammarIsNeverLearned() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, store) = make()
+        for _ in 0..<2 { #expect(learner.observe(original: "mit Mars Bar", edited: "mit MarsBAR").isEmpty) }
+        #expect(learner.observe(original: "mit Mars Bar", edited: "mit MarsBAR").count == 1)
+        for _ in 0..<5 { #expect(learner.observe(original: "ich gehen", edited: "ich gehe").isEmpty) }
+        #expect(store.replacements.count == 1)
+    }
+
+    @Test func neverRewritesOwnTerms() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, store) = make()
+        store.addWord("Marlene")
+        for _ in 0..<5 { #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen").isEmpty) }
+    }
+
+    @Test func spellCheckerKnowsGermanAndEnglish() {
+        #expect(Learner.spellCheck("gehen"))
+        #expect(Learner.spellCheck("window"))
+        #expect(!Learner.spellCheck("Kowalski"))
+    }
+}

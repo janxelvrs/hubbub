@@ -53,12 +53,13 @@ enum Settings {
     static let removeFillers = "removeFillers"
     static let trailingSpace = "trailingSpace"
     static let saveHistory = "saveHistory"
+    static let learn = "learnFromCorrections"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             trigger: TriggerKey.rightCommand.rawValue, microphoneID: "",
             sounds: true, livePreview: true, paragraphs: true, removeFillers: true, trailingSpace: true,
-            saveHistory: true,
+            saveHistory: true, learn: true,
         ])
     }
 

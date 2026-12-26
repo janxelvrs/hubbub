@@ -2,19 +2,27 @@ import AVFoundation
 import AppKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = DictationController()
     private lazy var settingsWindow = SettingsWindow(
         dictionary: controller.dictionary, history: controller.history, status: status)
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var menuBarItem: MenuBarItem?
     private let status = AppStatus()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "Mumbl")
         NSApp.mainMenu = Self.mainMenu()
-        let menu = NSMenu()
-        menu.delegate = self
-        statusItem.menu = menu
+        let menuBarItem = MenuBarItem { [unowned self] in
+            status.refreshMicrophone()
+            return MenuPanel(
+                history: controller.history, status: status,
+                retryModel: { self.loadModel() },
+                openSettings: {
+                    self.settingsWindow.show()
+                    self.menuBarItem?.close()
+                })
+        }
+        self.menuBarItem = menuBarItem
+        controller.onStart = { menuBarItem.close() }
 
         loadModel()
         Task {
@@ -54,45 +62,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try? await Task.sleep(for: .seconds(1.5))
         }
         status.hotkeyActive = true
-    }
-
-    // MARK: - Menü
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-
-        status.refreshMicrophone()
-        let title = status.isReady ? "Ready: \(Settings.triggerKey.title)" : status.text
-        menu.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
-        if !status.microphoneAllowed { add("Allow Microphone…", #selector(openMicrophoneSettings), to: menu) }
-        if !status.hotkeyActive { add("Allow Accessibility…", #selector(openAccessibilitySettings), to: menu) }
-        if case .failed = status.model { add("Reload Model", #selector(retryModel), to: menu) }
-
-        menu.addItem(.separator())
-        if !controller.history.entries.isEmpty { add("Copy Last Dictation", #selector(copyLast), to: menu) }
-        add("Settings…", #selector(openSettings), to: menu).keyEquivalent = ","
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Mumbl", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-    }
-
-    @discardableResult
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        item.target = self
-        menu.addItem(item)
-        return item
-    }
-
-    @objc private func retryModel() { loadModel() }
-    @objc private func openMicrophoneSettings() { status.openMicrophoneSettings() }
-    @objc private func openAccessibilitySettings() { status.openAccessibilitySettings() }
-
-    @objc private func openSettings() { settingsWindow.show() }
-
-    @objc private func copyLast() {
-        guard let last = controller.history.entries.first else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(last.text, forType: .string)
     }
 
     /// Unsichtbar, aber nötig: Ohne Hauptmenü funktionieren Cmd+C, Cmd+V und Cmd+W im Einstellungsfenster nicht.

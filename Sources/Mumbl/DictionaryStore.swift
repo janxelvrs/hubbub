@@ -5,8 +5,10 @@ struct Replacement: Codable, Equatable, Identifiable {
     /// Eine oder mehrere Schreibweisen, durch Komma getrennt.
     var original: String
     var replacement: String
+    /// Aus Korrekturen gelernt statt von Hand eingetragen.
+    var learned: Bool?
 
-    private enum CodingKeys: String, CodingKey { case original, replacement }
+    private enum CodingKeys: String, CodingKey { case original, replacement, learned }
 
     var variants: [String] {
         original.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -89,6 +91,19 @@ final class DictionaryStore {
         guard !rule.variants.isEmpty, !rule.replacement.isEmpty else { return }
         replacements.append(rule)
         save()
+    }
+
+    /// Liefert false, wenn es für das Gehörte schon eine Ersetzung gibt.
+    func learn(_ correction: Correction) -> Bool {
+        let taken = replacements.flatMap(\.variants).contains { $0.lowercased() == correction.heard.lowercased() }
+        guard !taken, error == nil else { return false }
+        replacements.append(Replacement(original: correction.heard, replacement: correction.corrected, learned: true))
+        save()
+        return error == nil
+    }
+
+    func isOwnTerm(_ text: String) -> Bool {
+        (vocabulary + replacements.map(\.replacement)).contains { $0.lowercased() == text.lowercased() }
     }
 
     func removeReplacement(_ id: UUID) {

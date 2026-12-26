@@ -9,9 +9,13 @@ final class DictationController {
     let dictionary = DictionaryStore()
     let history = HistoryStore()
 
+    var onStart: (() -> Void)?
+
     private let recorder = Recorder()
     private let overlay = Overlay()
     private let paster = Paster()
+    private let editWatcher = EditWatcher()
+    private lazy var learner = Learner(dictionary: dictionary)
     private let startSound = NSSound(named: "Tink")
     private let stopSound = NSSound(named: "Pop")
 
@@ -50,7 +54,10 @@ final class DictationController {
         generation += 1
         active = true
         let id = generation
+        onStart?()
         overlay.showRecording()
+        // Eine neue Aufnahme schließt die Beobachtung des vorigen Textes ab.
+        Task { await editWatcher.finish() }
 
         // Einstellungen und Wörterbuch gelten jeweils für eine ganze Aufnahme.
         dictionary.reloadIfChanged()
@@ -142,12 +149,23 @@ final class DictationController {
                 }
                 let pasted = paster.paste(Settings.isOn(Settings.trailingSpace) ? text + " " : text)
                 message = pasted ? nil : "Text copied to clipboard"
+                if pasted, Settings.isOn(Settings.learn) {
+                    Task { [editWatcher, weak self] in
+                        await editWatcher.start(pasted: text) { self?.learn(from: $0, to: $1) }
+                    }
+                }
             }
         } catch {
             message = "Transcription failed: \(error.localizedDescription)"
         }
         guard id == generation else { return }
         if let message { overlay.showMessage(message) } else { overlay.hide() }
+    }
+
+    private func learn(from original: String, to edited: String) {
+        let learned = learner.observe(original: original, edited: edited)
+        guard let first = learned.first, !active else { return }
+        overlay.showMessage("Learned: \(first.heard) → \(first.corrected)" + (learned.count > 1 ? " and \(learned.count - 1) more" : ""))
     }
 
     private func cancel() {

@@ -30,46 +30,64 @@ struct OverlayView: View {
         return "… " + model.preview.suffix(limit).drop { $0 != " " }.dropFirst()
     }
 
+    private var showsPreview: Bool {
+        if case .message = model.phase { return false }
+        return !model.preview.isEmpty
+    }
+
     var body: some View {
-        VStack(spacing: 8) {
-            if case .message = model.phase {} else if !model.preview.isEmpty {
-                Text(previewTail).lineLimit(3).frame(width: 460, alignment: .leading)
+        VStack(alignment: .leading, spacing: 10) {
+            if showsPreview {
+                Text(previewTail).lineSpacing(2).lineLimit(3).frame(width: 440, alignment: .leading)
             }
             status
         }
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(.white)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minHeight: 38)
-        .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 19))
+        .padding(.leading, showsPreview ? 16 : 9)
+        .padding(.trailing, 16)
+        .padding(.vertical, showsPreview ? 13 : 8)
+        .background(Color(white: 0.09).opacity(0.94), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.12)))
         .environment(\.colorScheme, .dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, 2)
     }
 
     private var status: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 11) {
+            badge
             switch model.phase {
             case .recording:
-                Circle().fill(.red).frame(width: 8, height: 8)
-                if let hint = model.hint {
-                    Text(hint)
-                } else {
-                    HStack(spacing: 2) {
-                        ForEach(model.levels.indices, id: \.self) { i in
-                            Capsule().fill(.white).frame(width: 3, height: 3 + CGFloat(model.levels[i]) * 19)
-                        }
-                    }
-                    .animation(.linear(duration: 0.08), value: model.levels)
-                }
+                if let hint = model.hint { Text(hint) } else { levels }
             case .transcribing:
-                ProgressView().controlSize(.small)
-                Text("Transcribing…")
+                Text("Transcribing…").foregroundStyle(.white.opacity(0.75))
             case .message(let text):
                 Text(text)
             }
         }
+        .frame(height: 24)
+    }
+
+    /// Das App-Logo. Es pulsiert, während der Text entsteht.
+    private var badge: some View {
+        Logo().fill(.white).frame(width: 13, height: 11)
+            .frame(width: 24, height: 24)
+            .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 7))
+            .phaseAnimator(model.phase == .transcribing ? [1, 0.45] : [1]) { view, opacity in
+                view.opacity(opacity)
+            } animation: { _ in .easeInOut(duration: 0.5) }
+    }
+
+    private var levels: some View {
+        HStack(spacing: 2.5) {
+            ForEach(model.levels.indices, id: \.self) { i in
+                Capsule().frame(width: 3, height: 3 + CGFloat(model.levels[i]) * 19)
+            }
+        }
         .frame(height: 22)
+        .foregroundStyle(Color.brandGradient)
+        .animation(.linear(duration: 0.08), value: model.levels)
     }
 }
 

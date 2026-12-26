@@ -11,6 +11,7 @@ struct GeneralPage: View {
     @AppStorage(Settings.paragraphs) private var paragraphs = true
     @AppStorage(Settings.removeFillers) private var removeFillers = true
     @AppStorage(Settings.trailingSpace) private var trailingSpace = true
+    @AppStorage(Settings.learn) private var learn = true
     @AppStorage(Settings.saveHistory) private var saveHistory = true
     @State private var loginItem = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -21,7 +22,7 @@ struct GeneralPage: View {
             permissions
             keyCard
             CardSection(title: "Recording") {
-                Row(icon: "mic.fill", title: "Microphone") { microphonePicker }
+                Row(icon: "mic.fill", title: "Microphone", detail: microphoneInUse) { microphonePicker }
                 RowDivider()
                 ToggleRow(
                     icon: "text.bubble.fill", title: "Live preview", detail: "Show the text while you speak",
@@ -40,6 +41,10 @@ struct GeneralPage: View {
                 ToggleRow(
                     icon: "space", title: "Trailing space", detail: "So you can keep typing right away",
                     isOn: $trailingSpace)
+                RowDivider()
+                ToggleRow(
+                    icon: "sparkles", title: "Learn from corrections",
+                    detail: "Adds a replacement when you fix the same name or term repeatedly", isOn: $learn)
             }
             CardSection(title: "App") {
                 ToggleRow(
@@ -52,6 +57,12 @@ struct GeneralPage: View {
             }
         }
         .onAppear { microphones = Microphone.all() }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasConnectedNotification)) { _ in
+            microphones = Microphone.all()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasDisconnectedNotification)) { _ in
+            microphones = Microphone.all()
+        }
     }
 
     @ViewBuilder private var permissions: some View {
@@ -108,6 +119,10 @@ struct GeneralPage: View {
         .foregroundStyle(.white)
         .padding(20)
         .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var microphoneInUse: String {
+        Microphone.selected().map { "Now using \($0.localizedName)" } ?? "No usable microphone connected"
     }
 
     private var microphonePicker: some View {

@@ -64,6 +64,13 @@ struct DictionaryPage: View {
                     Text(rule.variants.joined(separator: ", ")).foregroundStyle(.secondary)
                     Image(systemName: "arrow.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.tertiary)
                     Text(rule.replacement).fontWeight(.semibold)
+                    if rule.learned == true {
+                        Label("Learned", systemImage: "sparkles")
+                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.brand)
+                            .padding(.horizontal, 7).frame(height: 18)
+                            .background(Color.brand.opacity(0.13), in: Capsule())
+                            .help("Learned from your corrections")
+                    }
                     Spacer()
                     IconButton(title: "Delete", icon: "trash", tint: .red) { store.removeReplacement(rule.id) }
                 }

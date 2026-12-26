@@ -32,6 +32,21 @@ struct Logo: Shape {
     }
 }
 
+extension Logo {
+    /// Einfarbige Vorlage für die Menüleiste, macOS färbt sie passend ein.
+    static let menuBarImage: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.addPath(Logo().path(in: rect.insetBy(dx: 1.5, dy: 3)).cgPath)
+            context.fillPath()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Mumbl"
+        return image
+    }()
+}
+
 /// Seite mit großem Titel und scrollendem Inhalt.
 struct Page<Accessory: View, Content: View>: View {
     let title: String
