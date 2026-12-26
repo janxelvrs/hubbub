@@ -68,7 +68,7 @@ struct SettingsView: View {
             .padding(.leading, 8)
         }
         .padding(.horizontal, 12)
-        .padding(.top, 52)  // Platz für die Fensterknöpfe
+        .padding(.top, 52)  // Room for the window buttons
         .padding(.bottom, 16)
         .frame(width: 190)
         .frame(maxHeight: .infinity)

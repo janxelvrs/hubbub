@@ -1,10 +1,10 @@
 import AppKit
 
-/// Zählt Korrekturen und übernimmt sie als Ersetzung, sobald sie sich wiederholen.
+/// Counts corrections and turns them into replacements once they repeat.
 @MainActor
 final class Learner {
-    /// So oft muss dieselbe Korrektur vorkommen. War das Gehörte selbst ein echtes Wort,
-    /// ist eine Ersetzung riskanter und braucht mehr Belege.
+    /// How often the same correction must occur. If the heard word is a real word itself,
+    /// a replacement is riskier and needs more evidence.
     static let requiredCount = 2
     static let requiredCountForRealWords = 3
     private static let maxPending = 300
@@ -14,7 +14,7 @@ final class Learner {
             var correction: Correction
             var count: Int
         }
-        /// Neueste zuletzt. Enthält nur Wortpaare, nie ganze Texte.
+        /// Newest last. Contains only word pairs, never whole texts.
         var pending: [Pending] = []
     }
 
@@ -33,10 +33,10 @@ final class Learner {
         contents = (try? JSONDecoder().decode(Contents.self, from: Data(contentsOf: file))) ?? Contents()
     }
 
-    /// Verarbeitet einen bearbeiteten Text und liefert die dabei neu gelernten Ersetzungen.
+    /// Processes an edited text and returns the replacements learned from it.
     func observe(original: String, edited: String) -> [Correction] {
         var learned: [Correction] = []
-        // Pro Text zählt jede Korrektur nur einmal.
+        // Each correction counts only once per text.
         let found = Set(CorrectionFinder.corrections(from: original, to: edited))
         for correction in found where isCandidate(correction) {
             let count = increase(correction)
@@ -50,11 +50,11 @@ final class Learner {
     }
 
     private func isCandidate(_ correction: Correction) -> Bool {
-        // Nur Namen und Fachbegriffe: „gehen“ zu „gehe“ ist Grammatik und darf nie zur Regel werden.
+        // Only names and terms: "gehen" to "gehe" is grammar and must never become a rule.
         guard !consistsOfRealWords(correction.corrected) else { return false }
-        // Das Komma trennt in Ersetzungen die Varianten.
+        // The comma separates spellings in replacements.
         guard !correction.heard.contains(","), !correction.corrected.contains(",") else { return false }
-        // Eine Regel, die eigene Begriffe wieder verändert, würde sich mit den vorhandenen beißen.
+        // A rule that changes the user's own terms again would conflict with the existing ones.
         return !dictionary.isOwnTerm(correction.heard)
     }
 
@@ -73,7 +73,7 @@ final class Learner {
         return entry.count
     }
 
-    /// Gehörtes ohne, Korrigiertes mit Rücksicht auf Groß- und Kleinschreibung.
+    /// Ignores case in what was heard, respects it in the correction.
     private static func same(_ a: Correction, _ b: Correction) -> Bool {
         a.heard.lowercased() == b.heard.lowercased() && a.corrected == b.corrected
     }
@@ -83,7 +83,7 @@ final class Learner {
         try? JSONEncoder().encode(contents).write(to: file, options: .atomic)
     }
 
-    /// Deutsch oder Englisch, laut Rechtschreibprüfung von macOS.
+    /// German or English, according to the macOS spell checker.
     static func spellCheck(_ word: String) -> Bool {
         let checker = NSSpellChecker.shared
         return ["de", "en"].filter(checker.availableLanguages.contains).contains { language in

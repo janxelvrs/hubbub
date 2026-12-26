@@ -32,7 +32,7 @@ enum TriggerKey: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Geräteabhängige Bits, die links und rechts unterscheiden (NX_DEVICER…KEYMASK).
+    /// Device-dependent bits that tell left from right (NX_DEVICER…KEYMASK).
     var flag: UInt64 {
         switch self {
         case .rightCommand: 0x10
@@ -43,10 +43,10 @@ enum TriggerKey: String, CaseIterable, Identifiable {
     }
 }
 
-/// Alle Einstellungen liegen in UserDefaults. Die Oberfläche bindet dieselben Schlüssel per @AppStorage.
+/// All settings live in UserDefaults. The interface binds the same keys through @AppStorage.
 enum Settings {
     static let trigger = "trigger"
-    static let microphoneID = "microphoneID"  // leer = automatisch
+    static let microphoneID = "microphoneID"  // empty = automatic
     static let sounds = "sounds"
     static let livePreview = "livePreview"
     static let paragraphs = "paragraphs"

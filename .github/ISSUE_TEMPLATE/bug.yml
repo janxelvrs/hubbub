@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Please leave out private text from your dictations.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App you dictated into
+      placeholder: Safari, Slack, Notes …
+  - type: input
+    id: system
+    attributes:
+      label: Mac model, macOS version, and Mumbl version
+    validations:
+      required: true
+  - type: input
+    id: microphone
+    attributes:
+      label: Microphone
+      description: Shown in the menu bar panel

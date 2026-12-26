@@ -2,7 +2,7 @@ import AVFoundation
 import CoreAudio
 import IOKit
 
-/// Legt fest, welches Mikrofon aufnimmt. Reine Logik ohne Systemzugriff.
+/// Decides which microphone records. Pure logic without system access.
 struct MicrophoneChoice {
     struct Device: Equatable {
         let id: String
@@ -12,9 +12,9 @@ struct MicrophoneChoice {
 
     static let builtInID = "BuiltInMicrophoneDevice"
 
-    /// Nur echte, direkt angeschlossene Mikrofone. Nicht dabei sind damit virtuelle Geräte (Loom, Zoom, BlackHole),
-    /// Sammelgeräte, AirPlay und das iPhone, das macOS von sich aus als Mikrofon anbietet.
-    /// Bluetooth steht hinten: Kopfhörer schalten beim Aufnehmen auf Telefonqualität.
+    /// Only real, directly connected microphones. This leaves out virtual devices (Loom, Zoom, BlackHole),
+    /// aggregate devices, AirPlay, and the iPhone that macOS offers as a microphone on its own.
+    /// Bluetooth comes last: headphones drop to phone quality while recording.
     private static let allowedTransports = [
         kAudioDeviceTransportTypeBuiltIn, kAudioDeviceTransportTypeUSB, kAudioDeviceTransportTypeThunderbolt,
         kAudioDeviceTransportTypePCI, kAudioDeviceTransportTypeFireWire,
@@ -26,8 +26,8 @@ struct MicrophoneChoice {
             && !["iPhone", "iPad"].contains { device.model.localizedCaseInsensitiveContains($0) }
     }
 
-    /// Reihenfolge: eigene Wahl, eingebautes Mikrofon, Standard des Systems, bestes angeschlossenes.
-    /// Bei geschlossenem Deckel ist das eingebaute hardwareseitig stumm und zählt nie.
+    /// Order: the user's choice, the built-in microphone, the system default, the best connected one.
+    /// With the lid closed, the hardware mutes the built-in microphone, so it never counts.
     static func pick(from devices: [Device], chosenID: String, systemDefaultID: String?, lidClosed: Bool) -> String? {
         let usable = devices.filter { isAllowed($0) && !(lidClosed && $0.id == builtInID) }
         for id in [chosenID, builtInID, systemDefaultID] {
@@ -42,14 +42,14 @@ struct MicrophoneChoice {
 }
 
 enum Microphone {
-    /// Alle Mikrofone, die Mumbl benutzen würde. Loom, iPhone und Ähnliches fehlen hier absichtlich.
+    /// Every microphone Mumbl would use. Loom, iPhones and the like are missing on purpose.
     static func all() -> [AVCaptureDevice] { connected().filter { MicrophoneChoice.isAllowed(describe($0)) } }
 
     static func connected() -> [AVCaptureDevice] {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices
     }
 
-    /// Das Mikrofon, mit dem die nächste Aufnahme startet.
+    /// The microphone the next recording starts with.
     static func selected() -> AVCaptureDevice? {
         let devices = connected()
         let id = MicrophoneChoice.pick(

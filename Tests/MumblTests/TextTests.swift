@@ -81,7 +81,7 @@ struct StoreTests {
     }
 }
 
-/// Braucht das geladene Modell: MUMBL_TEST_WAV=/pfad/datei.wav swift test
+/// Needs the downloaded model: MUMBL_TEST_WAV=/path/file.wav swift test
 struct LivePreviewTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["MUMBL_TEST_WAV"] != nil))
     func previewsDoNotChangeFinalText() async throws {

@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Nimmt 16-kHz-Mono-Audio in den Arbeitsspeicher auf. Es wird nichts auf die Festplatte geschrieben.
+/// Records 16 kHz mono audio into memory. Nothing is written to disk.
 final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
     static let sampleRate = 16_000
 
@@ -12,13 +12,13 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
     private let controlQueue = DispatchQueue(label: "mumbl.recorder.control", qos: .userInteractive)
     private let sampleQueue = DispatchQueue(label: "mumbl.recorder.samples", qos: .userInteractive)
 
-    private var session: AVCaptureSession?  // nur controlQueue
-    private var samples: [Float] = []  // nur sampleQueue
-    private(set) var lastFormat: AudioStreamBasicDescription?  // für --test-microphone
-    private var onReady: (@Sendable () -> Void)?  // nur sampleQueue
-    private var onLevel: (@Sendable (Float) -> Void)?  // nur sampleQueue
+    private var session: AVCaptureSession?  // controlQueue only
+    private var samples: [Float] = []  // sampleQueue only
+    private(set) var lastFormat: AudioStreamBasicDescription?  // for --test-microphone
+    private var onReady: (@Sendable () -> Void)?  // sampleQueue only
+    private var onLevel: (@Sendable (Float) -> Void)?  // sampleQueue only
 
-    /// `onReady` kommt mit dem ersten echten Audiopuffer, ab dann geht kein Wort mehr verloren.
+    /// `onReady` fires with the first real audio buffer. From then on no word is lost.
     func start(onReady: @escaping @Sendable () -> Void, onLevel: @escaping @Sendable (Float) -> Void) async throws {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             controlQueue.async {
@@ -41,7 +41,7 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
         }
     }
 
-    /// Bisherige Aufnahme für die Live-Vorschau.
+    /// The recording so far, for the live preview.
     func snapshot() async -> [Float] {
         await withCheckedContinuation { done in
             sampleQueue.async { done.resume(returning: self.samples) }

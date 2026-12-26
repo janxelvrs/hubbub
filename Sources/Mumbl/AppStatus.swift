@@ -1,7 +1,7 @@
 import AVFoundation
 import AppKit
 
-/// Zustand für Menü und Einstellungsfenster.
+/// State shown in the menu bar panel and the settings window.
 @MainActor
 @Observable
 final class AppStatus {

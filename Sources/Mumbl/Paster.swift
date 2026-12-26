@@ -1,6 +1,6 @@
 import AppKit
 
-/// Fügt Text per Zwischenablage und Cmd+V ein und stellt den alten Inhalt danach wieder her.
+/// Inserts text through the clipboard and Cmd+V, then restores the previous clipboard contents.
 @MainActor
 final class Paster {
     private static let restoreDelay: Duration = .seconds(1)
@@ -14,7 +14,7 @@ final class Paster {
     private let pasteboard = NSPasteboard.general
     private var pending: Pending?
 
-    /// Liefert false, wenn nicht eingefügt werden konnte. Der Text bleibt dann in der Zwischenablage.
+    /// Returns false if the text could not be inserted. It then stays on the clipboard.
     func paste(_ text: String) -> Bool {
         guard AXIsProcessTrusted(), let (down, up) = Self.commandV() else {
             pasteboard.clearContents()
@@ -24,7 +24,7 @@ final class Paster {
 
         let previous: [NSPasteboardItem]
         if let pending, pending.changeCount == pasteboard.changeCount {
-            // Zwei Diktate kurz hintereinander: Der eigentliche Inhalt ist noch der gemerkte.
+            // Two dictations in quick succession: the real contents are still the ones we saved.
             previous = pending.items
         } else {
             previous = snapshot()
@@ -33,7 +33,7 @@ final class Paster {
 
         let item = NSPasteboardItem()
         item.setString(text, forType: .string)
-        // Konvention, damit Zwischenablage-Manager den Eintrag nicht speichern.
+        // Convention that tells clipboard managers not to store this entry.
         item.setData(Data(), forType: .init("org.nspasteboard.TransientType"))
         pasteboard.clearContents()
         pasteboard.writeObjects([item])
@@ -46,7 +46,7 @@ final class Paster {
             try? await Task.sleep(for: Self.restoreDelay)
             guard !Task.isCancelled, let self else { return }
             self.pending = nil
-            // Hat inzwischen jemand kopiert, gewinnt der neue Inhalt.
+            // If something was copied in the meantime, the new contents win.
             guard self.pasteboard.changeCount == changeCount, !previous.isEmpty else { return }
             self.pasteboard.clearContents()
             self.pasteboard.writeObjects(previous)
@@ -55,7 +55,7 @@ final class Paster {
         return true
     }
 
-    /// Kopiert alle Formate, denn die Originalobjekte werden beim Überschreiben ungültig.
+    /// Copies every format, because the original items become invalid once the clipboard is overwritten.
     private func snapshot() -> [NSPasteboardItem] {
         (pasteboard.pasteboardItems ?? []).map { original in
             let copy = NSPasteboardItem()

@@ -1,13 +1,13 @@
 import Foundation
 import NaturalLanguage
 
-/// Nachbearbeitung des erkannten Textes: Füllwörter, Ersetzungen, Absätze.
+/// Post-processing of the recognized text: filler words, replacements, paragraphs.
 struct TextPipeline {
     var removeFillers = true
     var paragraphs = true
     var replacer = Replacer([])
 
-    /// „um“ fehlt absichtlich: im Englischen ein Füllwort, im Deutschen ein normales Wort.
+    /// "um" is missing on purpose: a filler word in English, but a regular word in German.
     private static let fillers: Set<String> = [
         "äh", "ähm", "ähh", "öh", "öhm", "hm", "hmm", "mhm", "mmm", "uh", "uhh", "uhm", "umm", "ehm",
     ]
@@ -30,7 +30,7 @@ struct TextPipeline {
             if fillers.contains(core) {
                 let startsSentence = output.last.map(endsSentence) ?? true
                 capitalizeNext = capitalizeNext || startsSentence
-                // „Das war gut ähm.“ behält seinen Punkt.
+                // "Das war gut ähm." keeps its period.
                 if !startsSentence, endsSentence(word), let mark = word.last {
                     let previous = output.removeLast()
                     output.append(previous.trimmingCharacters(in: [","]) + String(mark))
@@ -47,7 +47,7 @@ struct TextPipeline {
         word.last.map { ".!?…".contains($0) } ?? false
     }
 
-    /// Beginnt nach rund 50 Wörtern oder 4 Sätzen einen neuen Absatz, immer an einer Satzgrenze.
+    /// Starts a new paragraph after about 50 words or 4 sentences, always at a sentence boundary.
     static func inParagraphs(_ text: String) -> String {
         let tokenizer = NLTokenizer(unit: .sentence)
         tokenizer.string = text
@@ -72,8 +72,8 @@ struct TextPipeline {
     }
 }
 
-/// Ersetzt ganze Wörter in einem Durchgang. Groß- und Kleinschreibung sowie
-/// Bindestrich oder Leerzeichen zwischen Wortteilen spielen beim Suchen keine Rolle.
+/// Replaces whole words in a single pass. Matching ignores case and treats
+/// hyphens and spaces between word parts as equal.
 struct Replacer {
     private let targets: [String: String]
     private let regex: NSRegularExpression?
@@ -84,7 +84,7 @@ struct Replacer {
             for variant in rule.variants { targets[Self.key(variant)] = rule.replacement }
         }
         self.targets = targets
-        // Längste zuerst, damit „Foo Bars“ vor „Foo Bar“ greift.
+        // Longest first, so that "Foo Bars" matches before "Foo Bar".
         let alternatives = targets.keys.sorted { $0.count > $1.count }.map { key in
             key.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }
                 .joined(separator: "[\\s-]+")

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Entscheidet, was die Aufnahmetaste und Escape bewirken. Reine Logik ohne Systemzugriff.
+/// Decides what the recording key and Escape do. Pure logic without system access.
 ///
-/// Kurz tippen: Aufnahme läuft weiter, bis erneut getippt wird.
-/// Gedrückt halten: Aufnahme endet beim Loslassen.
-/// Taste als Teil eines Kürzels (z. B. rechte Command + C): zählt nicht als Diktat.
+/// Tap: recording continues until the next tap.
+/// Hold: recording ends on release.
+/// Key used in a shortcut (such as right Command + C): not a dictation.
 struct TriggerLogic {
     enum Action: Equatable { case start, finish, cancel, askToConfirmCancel }
 
@@ -37,7 +37,7 @@ struct TriggerLogic {
         }
     }
 
-    /// Andere Taste oder Mausklick, während die Aufnahmetaste unten ist.
+    /// Another key or a mouse click while the recording key is down.
     mutating func otherInput() -> Action? {
         defer { press = nil }
         if case .starting = press { return end(.cancel) }
@@ -51,7 +51,7 @@ struct TriggerLogic {
         return .askToConfirmCancel
     }
 
-    /// Aufnahme wurde von außen beendet, z. B. durch einen Mikrofonfehler.
+    /// The recording was ended from outside, for example by a microphone error.
     mutating func reset() { _ = end(.cancel) }
 
     private mutating func end(_ action: Action) -> Action {

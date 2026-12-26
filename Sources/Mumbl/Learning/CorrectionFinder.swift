@@ -5,13 +5,13 @@ struct Correction: Hashable, Codable {
     let corrected: String
 }
 
-/// Vergleicht eingefügten und nachträglich geänderten Text. Reine Logik ohne Systemzugriff.
+/// Compares the pasted text with its edited version. Pure logic without system access.
 enum CorrectionFinder {
     private static let maxWords = 3
     private static let minimumSimilarity = 0.4
 
-    /// Liefert nur Stellen, an denen ein Wort durch ein ähnlich klingendes ersetzt wurde.
-    /// Ergänzungen, Löschungen, umformulierte Sätze und reine Groß-/Kleinschreibung zählen nicht.
+    /// Returns only places where a word was replaced by a similar sounding one.
+    /// Additions, deletions, rephrased sentences and changes in case do not count.
     static func corrections(from original: String, to edited: String) -> [Correction] {
         let old = words(original), new = words(edited)
         var result: [Correction] = []
@@ -29,13 +29,13 @@ enum CorrectionFinder {
         return result
     }
 
-    /// Findet den bearbeiteten Text zwischen dem unveränderten Davor und Danach wieder.
+    /// Finds the edited text between the unchanged parts before and after it.
     static func editedRegion(in value: String, before: String, after: String) -> String? {
         guard value.count >= before.count + after.count, value.hasPrefix(before), value.hasSuffix(after) else { return nil }
         return String(value.dropFirst(before.count).dropLast(after.count))
     }
 
-    /// Textfelder geben Umbrüche und Leerzeichen unterschiedlich zurück.
+    /// Text fields return line breaks and spaces in different ways.
     static func normalized(_ text: String) -> String {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
@@ -46,7 +46,7 @@ enum CorrectionFinder {
             .filter { !$0.isEmpty }
     }
 
-    /// Bereiche zwischen den gemeinsamen Wörtern (längste gemeinsame Teilfolge).
+    /// Ranges between the words both texts share (longest common subsequence).
     private static func changedBlocks(_ old: [String], _ new: [String]) -> [(Range<Int>, Range<Int>)] {
         var length = [[Int]](repeating: [Int](repeating: 0, count: new.count + 1), count: old.count + 1)
         for i in old.indices.reversed() {
@@ -84,7 +84,7 @@ enum CorrectionFinder {
         text.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    /// Levenshtein-Abstand.
+    /// Levenshtein distance.
     private static func distance(_ a: [Character], _ b: [Character]) -> Int {
         var row = Array(0...b.count)
         for i in 1...a.count {

@@ -19,7 +19,7 @@ struct HistoryPage: View {
         return formatter
     }()
 
-    /// Einträge sind schon nach Zeit sortiert, neueste zuerst.
+    /// Entries are already sorted by time, newest first.
     private var days: [Day] {
         var days: [Day] = []
         for entry in store.entries where search.isEmpty || entry.text.localizedCaseInsensitiveContains(search) {

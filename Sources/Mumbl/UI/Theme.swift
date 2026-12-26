@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension Color {
-    /// Farbe des App-Icons, im Dunkelmodus etwas heller.
+    /// Color of the app icon, slightly lighter in dark mode.
     static let brand = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             ? NSColor(srgbRed: 1.0, green: 0.45, blue: 0.29, alpha: 1)
@@ -13,7 +13,7 @@ extension Color {
         startPoint: .top, endPoint: .bottom)
 }
 
-/// Das „M“ aus Tonbalken, dieselbe Form wie im App-Icon.
+/// The "M" made of sound bars, same shape as in the app icon.
 struct Logo: Shape {
     private static let bars: [(CGFloat, CGFloat)] = [(0, 1), (0.10, 0.56), (0.36, 0.82), (0.10, 0.56), (0, 1)]
 
@@ -33,7 +33,7 @@ struct Logo: Shape {
 }
 
 extension Logo {
-    /// Einfarbige Vorlage für die Menüleiste, macOS färbt sie passend ein.
+    /// Single-color template for the menu bar. macOS tints it to match.
     static let menuBarImage: NSImage = {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -47,7 +47,7 @@ extension Logo {
     }()
 }
 
-/// Seite mit großem Titel und scrollendem Inhalt.
+/// Page with a large title and scrolling content.
 struct Page<Accessory: View, Content: View>: View {
     let title: String
     let subtitle: String
@@ -83,7 +83,7 @@ extension Page where Accessory == EmptyView {
     }
 }
 
-/// Überschrift mit einer Karte darunter.
+/// Heading with a card below.
 struct CardSection<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
@@ -103,7 +103,7 @@ extension View {
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.08)))
     }
 
-    /// Eingabefeld ohne Systemrahmen.
+    /// Text field without the system border.
     func field() -> some View {
         textFieldStyle(.plain)
             .padding(.horizontal, 12)
@@ -112,7 +112,7 @@ extension View {
     }
 }
 
-/// Zeile in einer Karte: Symbol, Titel, Erklärung, Bedienelement.
+/// Row in a card: icon, title, explanation, control.
 struct Row<Control: View>: View {
     let icon: String
     let title: String
@@ -155,7 +155,7 @@ struct RowDivider: View {
     var body: some View { Divider().padding(.leading, 56) }
 }
 
-/// Symbol-Knopf, der erst unter der Maus Farbe annimmt.
+/// Icon button that takes on color only under the pointer.
 struct IconButton: View {
     let title: String
     let icon: String
@@ -193,7 +193,7 @@ struct BrandButtonStyle: ButtonStyle {
     }
 }
 
-/// Ordnet Elemente nebeneinander an und bricht in neue Zeilen um.
+/// Places elements side by side and wraps them into new lines.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 

@@ -1,0 +1,29 @@
+#!/bin/bash
+# Builds a signed and notarized disk image for distribution. Publishes nothing.
+# Setup and next steps: docs/RELEASING.md
+# SKIP_NOTARIZE=1 builds the image without sending it to Apple.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+DMG="build/Mumbl-$VERSION.dmg"
+STAGING="$(mktemp -d)"
+trap 'rm -rf "$STAGING"' EXIT
+
+swift test
+SIGN_IDENTITY="Developer ID Application" bin/build-app.sh
+
+mv build/Mumbl.app "$STAGING/Mumbl.app"
+ln -s /Applications "$STAGING/Applications"
+rm -f "$DMG"
+hdiutil create -quiet -volname Mumbl -srcfolder "$STAGING" -format UDZO "$DMG"
+codesign --sign "Developer ID Application" --timestamp "$DMG"
+
+if [ -z "${SKIP_NOTARIZE:-}" ]; then
+    xcrun notarytool submit "$DMG" --keychain-profile "${NOTARY_PROFILE:-mumbl}" --wait
+    xcrun stapler staple "$DMG"
+    spctl --assess --type open --context context:primary-signature "$DMG"
+fi
+
+echo "$DMG"
+shasum -a 256 "$DMG"

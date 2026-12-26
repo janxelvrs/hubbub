@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// Die letzten Diktate als Text in einer kleinen SQLite-Datei. Audio wird nie gespeichert.
+/// The latest dictations as text in a small SQLite file. Audio is never stored.
 @MainActor
 @Observable
 final class HistoryStore {
@@ -27,7 +27,7 @@ final class HistoryStore {
             db = nil
             return
         }
-        // secure_delete: Gelöschte Diktate bleiben nicht lesbar in der Datei zurück.
+        // secure_delete: deleted dictations do not remain readable in the file.
         run("PRAGMA secure_delete = ON")
         run("CREATE TABLE IF NOT EXISTS dictation (id INTEGER PRIMARY KEY, date REAL NOT NULL, duration REAL NOT NULL, text TEXT NOT NULL)")
         reload()

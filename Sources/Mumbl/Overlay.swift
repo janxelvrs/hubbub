@@ -13,7 +13,7 @@ final class OverlayModel {
     var levels = [Float](repeating: 0, count: barCount)
 
     func push(_ rms: Float) {
-        // -50 dB bis -10 dB auf 0 bis 1.
+        // -50 dB to -10 dB mapped to 0 to 1.
         let db = 20 * log10(max(rms, 0.00001))
         levels.removeFirst()
         levels.append(min(1, max(0, (db + 50) / 40)))
@@ -23,7 +23,7 @@ final class OverlayModel {
 struct OverlayView: View {
     let model: OverlayModel
 
-    /// Nur das Ende des Textes, an einer Wortgrenze gekürzt.
+    /// Only the end of the text, shortened at a word boundary.
     private var previewTail: String {
         let limit = 120
         guard model.preview.count > limit else { return model.preview }
@@ -69,7 +69,7 @@ struct OverlayView: View {
         .frame(height: 24)
     }
 
-    /// Das App-Logo. Es pulsiert, während der Text entsteht.
+    /// The app logo. It pulses while the text is being created.
     private var badge: some View {
         Logo().fill(.white).frame(width: 13, height: 11)
             .frame(width: 24, height: 24)
@@ -91,7 +91,7 @@ struct OverlayView: View {
     }
 }
 
-/// Kleine Anzeige am unteren Bildschirmrand. Nimmt nie den Fokus und keine Klicks an.
+/// Small indicator at the bottom of the screen. Never takes focus or clicks.
 @MainActor
 final class Overlay {
     let model = OverlayModel()

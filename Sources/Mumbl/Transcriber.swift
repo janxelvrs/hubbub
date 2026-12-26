@@ -1,15 +1,15 @@
 import FluidAudio
 import Foundation
 
-/// Parakeet TDT 0.6b v3 über FluidAudio, komplett lokal.
+/// Parakeet TDT 0.6b v3 through FluidAudio, entirely local.
 actor Transcriber {
-    /// Kürzere Aufnahmen sind versehentliche Tastendrücke.
+    /// Shorter recordings are accidental key presses.
     private static let minimumSamples = Recorder.sampleRate * 3 / 10
 
     private var loading: Task<AsrManager, Error>?
     private var activeVocabulary: [String] = []
 
-    /// Lädt das Modell einmal. Weitere Aufrufe warten auf denselben Ladevorgang, nach einem Fehler wird neu versucht.
+    /// Loads the model once. Further calls wait for the same load, and a failed load is retried.
     @discardableResult
     func load(onDownload: (@Sendable (Double) -> Void)? = nil) async throws -> AsrManager {
         if let loading { return try await loading.value }
@@ -23,7 +23,7 @@ actor Transcriber {
         }
     }
 
-    /// `reuse` gehört zu genau einer Aufnahme: Bereits für die Vorschau erkannte Abschnitte werden nicht erneut berechnet.
+    /// `reuse` belongs to exactly one recording: sections already transcribed for the preview are not computed again.
     func transcribe(
         _ samples: [Float], vocabulary: [String] = [], reuse: BatchWindowReuseContext? = nil
     ) async throws -> String {
@@ -37,7 +37,7 @@ actor Transcriber {
     }
 
     private static func makeManager(onDownload: (@Sendable (Double) -> Void)?) async throws -> AsrManager {
-        // Gemeinsamer FluidAudio-Ordner: Ein schon vorhandenes Modell wird nicht erneut geladen.
+        // Shared FluidAudio folder: an existing model is not downloaded again.
         let directory = AsrModels.defaultCacheDirectory(for: .v3)
         let models: AsrModels
         if AsrModels.modelsExist(at: directory, version: .v3) {
@@ -46,7 +46,7 @@ actor Transcriber {
             models = try await AsrModels.downloadAndLoad(progressHandler: { onDownload?($0.fractionCompleted) })
         }
         let manager = AsrManager(models: models)
-        // Der erste Durchlauf ist deutlich langsamer, deshalb schon hier.
+        // The first run is much slower, so do it now.
         _ = try await run(manager, [Float](repeating: 0, count: Recorder.sampleRate))
         return manager
     }

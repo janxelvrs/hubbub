@@ -1,11 +1,18 @@
 #!/bin/bash
-# Baut build/Mumbl.app. Eine feste Signatur ist wichtig: Mit Ad-hoc-Signatur
-# verlangt macOS die Bedienungshilfen-Freigabe nach jedem Build neu.
+# Builds build/Mumbl.app. A stable signature matters: with an ad-hoc signature,
+# macOS asks for the Accessibility permission again after every build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-IDENTITY="${SIGN_IDENTITY:-Apple Development}"
 APP=build/Mumbl.app
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+    SIGN_IDENTITY=-
+    if security find-identity -v -p codesigning | grep -q '"Apple Development'; then
+        SIGN_IDENTITY="Apple Development"
+    else
+        echo "No Apple Development certificate found, signing ad hoc."
+    fi
+fi
 
 swift build -c release --arch arm64
 BIN="$(swift build -c release --arch arm64 --show-bin-path)"
@@ -16,7 +23,12 @@ cp "$BIN/Mumbl" "$APP/Contents/MacOS/Mumbl"
 strip -x "$APP/Contents/MacOS/Mumbl"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
+cp .build/checkouts/FluidAudio/LICENSE "$APP/Contents/Resources/LICENSE-FluidAudio.txt"
 
-codesign --force --options runtime --entitlements Resources/Mumbl.entitlements --sign "$IDENTITY" "$APP"
+# Notarization requires a secure timestamp, which only works with a real certificate.
+TIMESTAMP=--timestamp=none
+case "$SIGN_IDENTITY" in "Developer ID"*) TIMESTAMP=--timestamp ;; esac
+codesign --force --options runtime $TIMESTAMP --entitlements Resources/Mumbl.entitlements --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 du -sh "$APP"

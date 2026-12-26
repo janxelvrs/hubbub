@@ -1,9 +1,9 @@
 import AppKit
 
-/// Globaler Event-Tap für die Aufnahmetaste und Escape. Braucht die Bedienungshilfen-Freigabe.
+/// Global event tap for the recording key and Escape. Needs the Accessibility permission.
 @MainActor
 final class HotkeyMonitor {
-    /// Markiert von uns selbst erzeugte Tastendrücke, damit der Tap sie ignoriert.
+    /// Marks key presses we generate ourselves, so that the tap ignores them.
     nonisolated static let syntheticMarker: Int64 = 0x4D554D42
 
     var onAction: ((TriggerLogic.Action) -> Void)?
@@ -23,7 +23,7 @@ final class HotkeyMonitor {
             eventsOfInterest: mask,
             callback: { _, type, event, context in
                 let monitor = Unmanaged<HotkeyMonitor>.fromOpaque(context!).takeUnretainedValue()
-                // Der Tap hängt an der Main-Runloop, der Callback läuft also auf dem Main-Thread.
+                // The tap runs on the main run loop, so this callback is on the main thread.
                 let swallow = MainActor.assumeIsolated { monitor.handle(type, event) }
                 return swallow ? nil : Unmanaged.passUnretained(event)
             },
@@ -39,7 +39,7 @@ final class HotkeyMonitor {
 
     func reset() { logic.reset() }
 
-    /// Liefert true, wenn das Ereignis nicht an die aktive App weitergehen soll.
+    /// Returns true if the event should not reach the active app.
     private func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
@@ -68,7 +68,7 @@ final class HotkeyMonitor {
 
     private func emit(_ action: TriggerLogic.Action?) {
         guard let action else { return }
-        // Entkoppelt vom Tap: Ein langsamer Callback würde die Tastatur systemweit verzögern.
+        // Decoupled from the tap: a slow callback would delay the keyboard system-wide.
         DispatchQueue.main.async { self.onAction?(action) }
     }
 }

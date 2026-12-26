@@ -23,7 +23,7 @@ struct MicrophoneTests {
         for system in ["loom", "iphone", "iphone-usb", builtIn.id, nil] {
             #expect(MicrophoneChoice.pick(from: everything, chosenID: "", systemDefaultID: system, lidClosed: true) == "earpods")
         }
-        // Lieber eine klare Fehlermeldung als ein falsches Mikrofon.
+        // Better a clear error message than the wrong microphone.
         #expect(MicrophoneChoice.pick(
             from: [loom, iPhone, iPhoneCable, builtIn], chosenID: "", systemDefaultID: "loom", lidClosed: true) == nil)
     }

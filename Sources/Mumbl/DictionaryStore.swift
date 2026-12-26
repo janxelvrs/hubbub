@@ -2,10 +2,10 @@ import Foundation
 
 struct Replacement: Codable, Equatable, Identifiable {
     var id = UUID()
-    /// Eine oder mehrere Schreibweisen, durch Komma getrennt.
+    /// One or more spellings, separated by commas.
     var original: String
     var replacement: String
-    /// Aus Korrekturen gelernt statt von Hand eingetragen.
+    /// Learned from corrections instead of entered by hand.
     var learned: Bool?
 
     private enum CodingKeys: String, CodingKey { case original, replacement, learned }
@@ -15,7 +15,7 @@ struct Replacement: Codable, Equatable, Identifiable {
     }
 }
 
-/// Wörterbuch als lesbare JSON-Datei. Änderungen von Hand werden vor der nächsten Aufnahme übernommen.
+/// The dictionary as a readable JSON file. Manual edits are picked up before the next recording.
 @MainActor
 @Observable
 final class DictionaryStore {
@@ -28,23 +28,23 @@ final class DictionaryStore {
     private(set) var replacements: [Replacement] = []
     private(set) var error: String?
 
-    /// Wörter, die das Modell schon beim Erkennen bevorzugen soll. Das Modell bevorzugt dabei den Wortanfang:
-    /// „Marlene“ würde auch „Mars Bar“ verfälschen, und die Ersetzung dafür liefe ins Leere. Deshalb fehlen
-    /// hier Wörter, die wie eine Ersetzung beginnen.
+    /// Words the model should favor during recognition. The model favors the beginning of a word:
+    /// "Marlene" would also distort "Mars Bar", and the replacement for that would never match.
+    /// So words that start like a replacement are left out here.
     var boostedWords: [String] {
         let taken = Set(rules.flatMap(\.variants).map { $0.lowercased().prefix(2) })
         return vocabulary.filter { !taken.contains($0.lowercased().prefix(2)) }
     }
 
-    /// Eigene Ersetzungen plus Regeln für zusammengesetzte Vokabeln. Eigene Ersetzungen haben Vorrang.
+    /// The user's replacements plus rules for compound vocabulary. The user's replacements take precedence.
     var rules: [Replacement] {
         vocabulary.compactMap { word in
             Self.spaced(word).map { Replacement(original: "\($0), \(word)", replacement: word) }
         } + replacements
     }
 
-    /// „FooBAR“ wird zu „Foo BAR“, einfache Wörter ergeben nil. Das Modell kann solche Schreibweisen
-    /// nicht sinnvoll bevorzugen (Tests ergaben Buchstabensalat), deshalb setzen wir sie danach zusammen.
+    /// "FooBAR" becomes "Foo BAR", simple words return nil. The model cannot favor such spellings
+    /// in a useful way (tests produced garbled text), so we join them afterwards.
     private static func spaced(_ word: String) -> String? {
         let result = word.replacing(#/(\p{Ll})(\p{Lu})/#) { "\($0.1) \($0.2)" }
         return result == word ? nil : result
@@ -93,7 +93,7 @@ final class DictionaryStore {
         save()
     }
 
-    /// Liefert false, wenn es für das Gehörte schon eine Ersetzung gibt.
+    /// Returns false if there already is a replacement for what was heard.
     func learn(_ correction: Correction) -> Bool {
         let taken = replacements.flatMap(\.variants).contains { $0.lowercased() == correction.heard.lowercased() }
         guard !taken, error == nil else { return false }
@@ -112,7 +112,7 @@ final class DictionaryStore {
     }
 
     private func save() {
-        // Eine von Hand beschädigte Datei nie mit dem alten Stand überschreiben.
+        // Never overwrite a file broken by a manual edit with the old state.
         guard error == nil else { return }
         do {
             try FileManager.default.createDirectory(

@@ -1,7 +1,7 @@
 import AppKit
 import FluidAudio
 
-/// Verbindet Taste, Aufnahme, Erkennung und Einfügen.
+/// Connects the key, recording, recognition and pasting.
 @MainActor
 final class DictationController {
     let transcriber = Transcriber()
@@ -19,14 +19,14 @@ final class DictationController {
     private let startSound = NSSound(named: "Tink")
     private let stopSound = NSSound(named: "Pop")
 
-    /// Steigt mit jeder Aufnahme, damit verspätete Rückmeldungen einer alten Aufnahme nichts auslösen.
+    /// Increases with every recording, so that late callbacks from an old one have no effect.
     private var generation = 0
     private var active = false
     private var hintTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
     private var pipeline = TextPipeline()
     private var reuse = BatchWindowReuseContext()
-    /// Reiht Start und Stopp auf, damit ein schneller Neustart den Stopp nicht überholt.
+    /// Queues start and stop, so that a quick restart cannot overtake the stop.
     private var lastStep: Task<Void, Never>?
 
     init() {
@@ -56,10 +56,10 @@ final class DictationController {
         let id = generation
         onStart?()
         overlay.showRecording()
-        // Eine neue Aufnahme schließt die Beobachtung des vorigen Textes ab.
+        // A new recording ends the observation of the previous text.
         Task { await editWatcher.finish() }
 
-        // Einstellungen und Wörterbuch gelten jeweils für eine ganze Aufnahme.
+        // Settings and dictionary apply to a whole recording.
         dictionary.reloadIfChanged()
         pipeline = TextPipeline(
             removeFillers: Settings.isOn(Settings.removeFillers), paragraphs: Settings.isOn(Settings.paragraphs),
@@ -87,7 +87,7 @@ final class DictationController {
         if Settings.isOn(Settings.livePreview) { startPreview(id) }
     }
 
-    /// Erkennt die wachsende Aufnahme laufend neu. Das Endergebnis entsteht trotzdem aus der ganzen Aufnahme.
+    /// Keeps transcribing the growing recording. The final result still comes from the whole recording.
     private func startPreview(_ id: Int) {
         let vocabulary = dictionary.boostedWords
         var live = pipeline
@@ -103,7 +103,7 @@ final class DictationController {
                 let text = try? await transcriber.transcribe(samples, vocabulary: vocabulary, reuse: reuse)
                 guard !Task.isCancelled, id == generation, active else { return }
                 if let text, !text.isEmpty { overlay.model.preview = live.process(text) }
-                // Höchstens ein Fünftel der Zeit rechnen, auch bei langen Aufnahmen.
+                // Spend at most a fifth of the time computing, even for long recordings.
                 pause = max(.milliseconds(500), (clock.now - began) * 4)
             }
         }
@@ -119,11 +119,11 @@ final class DictationController {
         hintTask?.cancel()
         overlay.showTranscribing()
         enqueue { [self] in
-            // Kurzer Nachlauf, sonst fehlt beim Loslassen oft die letzte Silbe.
+            // Record slightly longer, otherwise the last syllable is often cut off on release.
             try? await Task.sleep(for: .milliseconds(120))
             let samples = await recorder.stop()
             if Settings.isOn(Settings.sounds) { stopSound?.play() }
-            // Nicht in der Warteschlange: Die nächste Aufnahme darf schon beginnen.
+            // Outside the queue: the next recording may already start.
             Task {
                 await preview?.value
                 await self.transcribeAndPaste(samples, id, pipeline, vocabulary, reuse)
@@ -139,7 +139,7 @@ final class DictationController {
             let raw = try await transcriber.transcribe(samples, vocabulary: vocabulary, reuse: reuse)
             let text = pipeline.process(raw)
             if !samples.contains(where: { $0 != 0 }) {
-                // Echte Mikrofone rauschen immer, exakte Nullen heißen: stumm oder gesperrt.
+                // Real microphones always have noise. Exact zeros mean muted or blocked.
                 message = "No sound from microphone"
             } else if text.isEmpty {
                 message = "Nothing recognized"

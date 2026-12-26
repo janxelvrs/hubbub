@@ -1,8 +1,8 @@
-// Zeichnet das App-Icon und schreibt Resources/AppIcon.icns.
-// Aufruf im Projektordner: swift bin/make-icon.swift
+// Draws the app icon and writes Resources/AppIcon.icns.
+// Run from the project folder: swift bin/make-icon.swift
 import AppKit
 
-/// Balken des „M“ als (Oberkante, Unterkante), 0 = oben, 1 = unten.
+/// Bars of the "M" as (top edge, bottom edge), 0 = top, 1 = bottom.
 let bars: [(top: CGFloat, bottom: CGFloat)] = [(0, 1), (0.10, 0.56), (0.36, 0.82), (0.10, 0.56), (0, 1)]
 
 func color(_ hex: Int) -> CGColor {
@@ -18,11 +18,11 @@ func draw(pixels: Int) -> CGImage {
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     context.scaleBy(x: CGFloat(pixels) / 1024, y: CGFloat(pixels) / 1024)
 
-    // Apples Raster: 824er Kachel auf 1024er Fläche.
+    // Apple's grid: an 824 tile on a 1024 canvas.
     let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
     let shape = CGPath(roundedRect: tile, cornerWidth: 186, cornerHeight: 186, transform: nil)
     context.saveGState()
-    // Schatten rechnet in Pixeln und ignoriert die Skalierung oben.
+    // Shadows are in pixels and ignore the scaling above.
     let unit = CGFloat(pixels) / 1024
     context.setShadow(offset: CGSize(width: 0, height: -10 * unit), blur: 24 * unit, color: CGColor(gray: 0, alpha: 0.3))
     context.addPath(shape)
@@ -37,7 +37,7 @@ func draw(pixels: Int) -> CGImage {
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
     context.restoreGState()
 
-    // Kleine Größen brauchen kräftigere Balken, sonst verschwimmt das M.
+    // Small sizes need bolder bars, otherwise the M blurs.
     let small = pixels <= 32
     let width: CGFloat = small ? 88 : 80
     let gap: CGFloat = small ? 50 : 44

@@ -5,7 +5,7 @@ let package = Package(
     name: "Mumbl",
     platforms: [.macOS(.v15)],
     dependencies: [
-        // Ohne Traits: nur Spracherkennung, kein TTS, keine Sprechertrennung, keine Text-Normalisierung.
+        // No traits: speech recognition only, no TTS, no speaker separation, no text normalization.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.8", traits: [])
     ],
     targets: [

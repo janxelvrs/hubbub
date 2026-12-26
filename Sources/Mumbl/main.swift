@@ -4,7 +4,7 @@ import FluidAudio
 
 Settings.registerDefaults()
 
-// Diagnose ohne Mikrofon und Oberfläche: Mumbl --transcribe datei.wav
+// Diagnosis without microphone and interface: Mumbl --transcribe file.wav
 if let flag = CommandLine.arguments.firstIndex(of: "--transcribe"), CommandLine.arguments.count > flag + 1 {
     let url = URL(fileURLWithPath: CommandLine.arguments[flag + 1])
     do {
@@ -25,7 +25,7 @@ if let flag = CommandLine.arguments.firstIndex(of: "--transcribe"), CommandLine.
     }
 }
 
-// Diagnose der Aufnahme: nimmt 2 Sekunden auf und gibt nur Messwerte aus, kein Audio.
+// Recording diagnosis: records for 2 seconds and prints measurements only, no audio.
 if CommandLine.arguments.contains("--test-microphone") {
     print("Permission: \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) (3 = allowed)")
     let usable = Microphone.all().map(\.uniqueID)

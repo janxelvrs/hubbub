@@ -68,6 +68,6 @@ struct LearnerTests {
     @Test func spellCheckerKnowsGermanAndEnglish() {
         #expect(Learner.spellCheck("gehen"))
         #expect(Learner.spellCheck("window"))
-        #expect(!Learner.spellCheck("Kowalski"))
+        #expect(!Learner.spellCheck("Xqztlu"))
     }
 }

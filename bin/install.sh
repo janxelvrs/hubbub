@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut Mumbl, ersetzt /Applications/Mumbl.app und startet es neu.
+# Builds Mumbl, replaces /Applications/Mumbl.app and restarts it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -7,6 +7,6 @@ bin/build-app.sh
 pkill -x Mumbl || true
 while pgrep -x Mumbl >/dev/null; do sleep 0.2; done
 rm -rf /Applications/Mumbl.app
-# Verschieben statt kopieren: Zwei Apps mit derselben Kennung verwirren macOS.
+# Move instead of copy: two apps with the same identifier confuse macOS.
 mv build/Mumbl.app /Applications/Mumbl.app
 open /Applications/Mumbl.app

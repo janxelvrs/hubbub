@@ -2,7 +2,7 @@ import AVFoundation
 import AppKit
 import SwiftUI
 
-/// Panel unter dem Menüleisten-Symbol: nur, was man täglich braucht.
+/// Panel below the menu bar icon: only what you need every day.
 struct MenuPanel: View {
     let history: HistoryStore
     let status: AppStatus
@@ -148,7 +148,7 @@ struct MenuPanel: View {
     }
 }
 
-/// Schalter als Kachel: farbig heißt an.
+/// A toggle as a tile: colored means on.
 private struct Tile: View {
     let title: String
     let icon: String
@@ -175,7 +175,7 @@ private struct Tile: View {
     }
 }
 
-/// Menüleisten-Symbol mit Panel. Gibt den Fokus nach dem Schließen an die vorige App zurück.
+/// Menu bar icon with its panel. Returns focus to the previous app after closing.
 @MainActor
 final class MenuBarItem: NSObject, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -199,10 +199,10 @@ final class MenuBarItem: NSObject, NSPopoverDelegate {
 
     @objc private func toggle() {
         guard !popover.isShown, let button = item.button else { return close() }
-        // Derselbe Klick kann das Panel schon geschlossen haben, dann nicht gleich wieder öffnen.
+        // The same click may have closed the panel already, so do not reopen it right away.
         guard ProcessInfo.processInfo.systemUptime - closedAt > 0.25 else { return }
         previousApp = NSWorkspace.shared.frontmostApplication
-        // Jedes Mal neu, damit Mikrofone und letztes Diktat aktuell sind.
+        // Rebuilt every time, so that microphones and the last dictation are current.
         let controller = NSHostingController(rootView: makePanel())
         controller.sizingOptions = .preferredContentSize
         popover.contentViewController = controller
@@ -216,7 +216,7 @@ final class MenuBarItem: NSObject, NSPopoverDelegate {
         let app = previousApp
         previousApp = nil
         popover.contentViewController = nil
-        // Kurz warten: Ein Klick in eine andere App oder die Einstellungen haben Vorrang.
+        // Wait briefly: a click into another app or the settings takes precedence.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             let ownWindowOpen = NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
             if NSApp.isActive, !ownWindowOpen, app != .current { app?.activate() }

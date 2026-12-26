@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Mumbl im Finder oder Spotlight erneut öffnen zeigt die Einstellungen.
+    /// Opening Mumbl again from Finder or Spotlight shows the settings.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         settingsWindow.show()
         return false
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Fragt einmal nach der Bedienungshilfen-Freigabe und wartet dann, bis sie erteilt ist.
+    /// Asks once for the Accessibility permission, then waits until it is granted.
     private func activateHotkey() async {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         while !(AXIsProcessTrusted() && controller.hotkeys.start()) {
@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         status.hotkeyActive = true
     }
 
-    /// Unsichtbar, aber nötig: Ohne Hauptmenü funktionieren Cmd+C, Cmd+V und Cmd+W im Einstellungsfenster nicht.
+    /// Invisible but required: without a main menu, Cmd+C, Cmd+V and Cmd+W do not work in the settings window.
     private static func mainMenu() -> NSMenu {
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
@@ -76,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSMenuItem()
         item.submenu = edit
         let menu = NSMenu()
-        menu.addItem(NSMenuItem())  // Platz des App-Menüs
+        menu.addItem(NSMenuItem())  // Slot of the app menu
         menu.addItem(item)
         return menu
     }
