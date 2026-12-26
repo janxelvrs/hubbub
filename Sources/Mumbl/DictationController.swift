@@ -1,0 +1,170 @@
+import AppKit
+import FluidAudio
+
+/// Verbindet Taste, Aufnahme, Erkennung und Einfügen.
+@MainActor
+final class DictationController {
+    let transcriber = Transcriber()
+    let hotkeys = HotkeyMonitor()
+    let dictionary = DictionaryStore()
+    let history = HistoryStore()
+
+    private let recorder = Recorder()
+    private let overlay = Overlay()
+    private let paster = Paster()
+    private let startSound = NSSound(named: "Tink")
+    private let stopSound = NSSound(named: "Pop")
+
+    /// Steigt mit jeder Aufnahme, damit verspätete Rückmeldungen einer alten Aufnahme nichts auslösen.
+    private var generation = 0
+    private var active = false
+    private var hintTask: Task<Void, Never>?
+    private var previewTask: Task<Void, Never>?
+    private var pipeline = TextPipeline()
+    private var reuse = BatchWindowReuseContext()
+    /// Reiht Start und Stopp auf, damit ein schneller Neustart den Stopp nicht überholt.
+    private var lastStep: Task<Void, Never>?
+
+    init() {
+        hotkeys.onAction = { [weak self] in self?.perform($0) }
+    }
+
+    private func perform(_ action: TriggerLogic.Action) {
+        switch action {
+        case .start: start()
+        case .finish: finish()
+        case .cancel: cancel()
+        case .askToConfirmCancel: askToConfirmCancel()
+        }
+    }
+
+    private func enqueue(_ step: @escaping @MainActor () async -> Void) {
+        let previous = lastStep
+        lastStep = Task {
+            await previous?.value
+            await step()
+        }
+    }
+
+    private func start() {
+        generation += 1
+        active = true
+        let id = generation
+        overlay.showRecording()
+
+        // Einstellungen und Wörterbuch gelten jeweils für eine ganze Aufnahme.
+        dictionary.reloadIfChanged()
+        pipeline = TextPipeline(
+            removeFillers: Settings.isOn(Settings.removeFillers), paragraphs: Settings.isOn(Settings.paragraphs),
+            replacer: Replacer(dictionary.rules))
+        reuse = BatchWindowReuseContext()
+
+        enqueue { [self] in
+            guard id == generation, active else { return }
+            do {
+                try await recorder.start(
+                    onReady: { Task { @MainActor in self.recordingIsLive(id) } },
+                    onLevel: { rms in Task { @MainActor in self.overlay.model.push(rms) } })
+            } catch {
+                guard id == generation else { return }
+                active = false
+                hotkeys.reset()
+                overlay.showMessage(error.localizedDescription)
+            }
+        }
+    }
+
+    private func recordingIsLive(_ id: Int) {
+        guard id == generation, active else { return }
+        if Settings.isOn(Settings.sounds) { startSound?.play() }
+        if Settings.isOn(Settings.livePreview) { startPreview(id) }
+    }
+
+    /// Erkennt die wachsende Aufnahme laufend neu. Das Endergebnis entsteht trotzdem aus der ganzen Aufnahme.
+    private func startPreview(_ id: Int) {
+        let vocabulary = dictionary.boostedWords
+        var live = pipeline
+        live.paragraphs = false
+        previewTask = Task { [transcriber, recorder, reuse, live] in
+            let clock = ContinuousClock()
+            var pause = Duration.milliseconds(500)
+            while true {
+                try? await Task.sleep(for: pause)
+                guard !Task.isCancelled else { return }
+                let began = clock.now
+                let samples = await recorder.snapshot()
+                let text = try? await transcriber.transcribe(samples, vocabulary: vocabulary, reuse: reuse)
+                guard !Task.isCancelled, id == generation, active else { return }
+                if let text, !text.isEmpty { overlay.model.preview = live.process(text) }
+                // Höchstens ein Fünftel der Zeit rechnen, auch bei langen Aufnahmen.
+                pause = max(.milliseconds(500), (clock.now - began) * 4)
+            }
+        }
+    }
+
+    private func finish() {
+        guard active else { return }
+        active = false
+        let id = generation
+        let preview = previewTask
+        let (pipeline, reuse, vocabulary) = (pipeline, reuse, dictionary.boostedWords)
+        preview?.cancel()
+        hintTask?.cancel()
+        overlay.showTranscribing()
+        enqueue { [self] in
+            // Kurzer Nachlauf, sonst fehlt beim Loslassen oft die letzte Silbe.
+            try? await Task.sleep(for: .milliseconds(120))
+            let samples = await recorder.stop()
+            if Settings.isOn(Settings.sounds) { stopSound?.play() }
+            // Nicht in der Warteschlange: Die nächste Aufnahme darf schon beginnen.
+            Task {
+                await preview?.value
+                await self.transcribeAndPaste(samples, id, pipeline, vocabulary, reuse)
+            }
+        }
+    }
+
+    private func transcribeAndPaste(
+        _ samples: [Float], _ id: Int, _ pipeline: TextPipeline, _ vocabulary: [String], _ reuse: BatchWindowReuseContext
+    ) async {
+        let message: String?
+        do {
+            let raw = try await transcriber.transcribe(samples, vocabulary: vocabulary, reuse: reuse)
+            let text = pipeline.process(raw)
+            if !samples.contains(where: { $0 != 0 }) {
+                // Echte Mikrofone rauschen immer, exakte Nullen heißen: stumm oder gesperrt.
+                message = "No sound from microphone"
+            } else if text.isEmpty {
+                message = "Nothing recognized"
+            } else {
+                if Settings.isOn(Settings.saveHistory) {
+                    history.add(text, duration: Double(samples.count) / Double(Recorder.sampleRate))
+                }
+                let pasted = paster.paste(Settings.isOn(Settings.trailingSpace) ? text + " " : text)
+                message = pasted ? nil : "Text copied to clipboard"
+            }
+        } catch {
+            message = "Transcription failed: \(error.localizedDescription)"
+        }
+        guard id == generation else { return }
+        if let message { overlay.showMessage(message) } else { overlay.hide() }
+    }
+
+    private func cancel() {
+        guard active else { return }
+        active = false
+        previewTask?.cancel()
+        hintTask?.cancel()
+        overlay.hide()
+        enqueue { [self] in _ = await recorder.stop() }
+    }
+
+    private func askToConfirmCancel() {
+        overlay.model.hint = "Press Esc again to cancel"
+        hintTask?.cancel()
+        hintTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(TriggerLogic.escapeWindow))
+            if !Task.isCancelled { self?.overlay.model.hint = nil }
+        }
+    }
+}
