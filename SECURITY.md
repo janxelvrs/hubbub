@@ -9,4 +9,4 @@ What Mumbl should never do:
 - save audio or send it anywhere
 - read password fields
 - store text you type yourself, apart from the word pairs of a correction
-- record while the overlay is not visible
+- record while the overlay is not visible, except when started with `--test-microphone`

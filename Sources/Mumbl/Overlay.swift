@@ -27,7 +27,9 @@ struct OverlayView: View {
     private var previewTail: String {
         let limit = 120
         guard model.preview.count > limit else { return model.preview }
-        return "… " + model.preview.suffix(limit).drop { $0 != " " }.dropFirst()
+        let tail = model.preview.suffix(limit)
+        let words = tail.drop { $0 != " " }.dropFirst()
+        return "… " + (words.isEmpty ? tail : words)
     }
 
     private var showsPreview: Bool {

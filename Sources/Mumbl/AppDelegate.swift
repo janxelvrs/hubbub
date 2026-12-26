@@ -39,19 +39,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func loadModel() {
-        status.model = .loading
-        Task {
-            do {
-                try await controller.transcriber.load(onDownload: { fraction in
-                    Task { @MainActor in
-                        if self.status.model == .ready { return }
-                        self.status.model = .downloading(fraction)
-                    }
-                })
-                status.model = .ready
-            } catch {
-                status.model = .failed(error.localizedDescription)
+        Task { [status, transcriber = controller.transcriber] in
+            await transcriber.observe { model in
+                Task { @MainActor in
+                    // Progress reports can arrive late.
+                    if case .downloading = model, status.model == .ready { return }
+                    status.model = model
+                }
             }
+            _ = try? await transcriber.load()
         }
     }
 

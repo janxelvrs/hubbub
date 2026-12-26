@@ -17,8 +17,7 @@ final class Paster {
     /// Returns false if the text could not be inserted. It then stays on the clipboard.
     func paste(_ text: String) -> Bool {
         guard AXIsProcessTrusted(), let (down, up) = Self.commandV() else {
-            pasteboard.clearContents()
-            pasteboard.setString(text, forType: .string)
+            copy(text)
             return false
         }
 
@@ -38,21 +37,31 @@ final class Paster {
         pasteboard.clearContents()
         pasteboard.writeObjects([item])
 
+        // Before posting: whatever is copied from here on belongs to someone else.
+        let changeCount = pasteboard.changeCount
+
         down.post(tap: .cgSessionEventTap)
         up.post(tap: .cgSessionEventTap)
 
-        let changeCount = pasteboard.changeCount
         let task = Task { [weak self] in
             try? await Task.sleep(for: Self.restoreDelay)
             guard !Task.isCancelled, let self else { return }
             self.pending = nil
             // If something was copied in the meantime, the new contents win.
-            guard self.pasteboard.changeCount == changeCount, !previous.isEmpty else { return }
+            guard self.pasteboard.changeCount == changeCount else { return }
             self.pasteboard.clearContents()
-            self.pasteboard.writeObjects(previous)
+            if !previous.isEmpty { self.pasteboard.writeObjects(previous) }
         }
         pending = Pending(items: previous, changeCount: changeCount, task: task)
         return true
+    }
+
+    /// Leaves the text on the clipboard for good.
+    func copy(_ text: String) {
+        pending?.task.cancel()
+        pending = nil
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
     }
 
     /// Copies every format, because the original items become invalid once the clipboard is overwritten.

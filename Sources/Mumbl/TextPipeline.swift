@@ -81,7 +81,11 @@ struct Replacer {
     init(_ rules: [Replacement]) {
         var targets: [String: String] = [:]
         for rule in rules {
-            for variant in rule.variants { targets[Self.key(variant)] = rule.replacement }
+            for variant in rule.variants {
+                let key = Self.key(variant)
+                // "-" alone would leave an empty pattern that matches everywhere.
+                if !key.isEmpty { targets[key] = rule.replacement }
+            }
         }
         self.targets = targets
         // Longest first, so that "Foo Bars" matches before "Foo Bar".

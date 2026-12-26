@@ -57,6 +57,45 @@ struct StoreTests {
         #expect(try String(contentsOf: file, encoding: .utf8) == "{kaputt")
     }
 
+    @Test func manualEditsSurviveChangesInTheApp() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "w.json")
+        let store = DictionaryStore(file: file)
+        store.addReplacement("a", "b")
+        func editByHand(_ text: String, _ age: TimeInterval) throws {
+            try Data(text.utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(age)], ofItemAtPath: file.path)
+        }
+        try editByHand(#"{"vocabulary":["Hand"],"replacements":[{"original":"a","replacement":"b"}]}"#, 5)
+        store.addWord("App")
+        #expect(DictionaryStore(file: file).vocabulary == ["Hand", "App"])
+        let shown = try #require(store.replacements.first)
+        try editByHand(#"{"vocabulary":["New"],"replacements":[{"original":"a","replacement":"b"},{"original":"c","replacement":"d"}]}"#, 10)
+        store.removeReplacement(shown.id)
+        #expect(DictionaryStore(file: file).replacements.map(\.original) == ["c"])
+        #expect(DictionaryStore(file: file).vocabulary == ["New"])
+        try editByHand("{broken", 15)
+        store.addWord("Lost")
+        #expect(try String(contentsOf: file, encoding: .utf8) == "{broken")
+    }
+
+    @Test func savingRecoversAfterAWriteError() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A file where the folder should be makes writing fail.
+        try Data().write(to: folder)
+        let store = DictionaryStore(file: folder.appending(path: "w.json"))
+        store.addWord("One")
+        #expect(store.error != nil)
+        try FileManager.default.removeItem(at: folder)
+        store.addWord("Two")
+        #expect(store.error == nil)
+        #expect(DictionaryStore(file: store.file).vocabulary == ["One", "Two"])
+    }
+
+    @Test func punctuationOnlyRuleIsIgnored() {
+        #expect(Replacer([Replacement(original: "-", replacement: "dash")]).apply(to: "a  b - c") == "a  b - c")
+    }
+
     @Test func compoundWordsAreJoinedAfterRecognition() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = DictionaryStore(file: folder.appending(path: "w.json"))

@@ -9,11 +9,23 @@ struct Correction: Hashable, Codable {
 enum CorrectionFinder {
     private static let maxWords = 3
     private static let minimumSimilarity = 0.4
+    private static let maxLetters = 60
+    /// Keeps the comparison instant. Texts this different are rewritten, not corrected.
+    private static let maxComparisons = 1_000_000
 
     /// Returns only places where a word was replaced by a similar sounding one.
     /// Additions, deletions, rephrased sentences and changes in case do not count.
     static func corrections(from original: String, to edited: String) -> [Correction] {
-        let old = words(original), new = words(edited)
+        var old = words(original), new = words(edited)
+        // Equal beginnings and ends are the normal case and need no comparison.
+        let prefix = zip(old, new).prefix { $0.lowercased() == $1.lowercased() }.count
+        old.removeFirst(prefix)
+        new.removeFirst(prefix)
+        let suffix = zip(old.reversed(), new.reversed()).prefix { $0.lowercased() == $1.lowercased() }.count
+        old.removeLast(suffix)
+        new.removeLast(suffix)
+        guard old.count * new.count <= maxComparisons else { return [] }
+
         var result: [Correction] = []
         for (oldRange, newRange) in changedBlocks(old.map { $0.lowercased() }, new.map { $0.lowercased() }) {
             let heard = Array(old[oldRange]), corrected = Array(new[newRange])
@@ -76,7 +88,7 @@ enum CorrectionFinder {
 
     private static func isSimilar(_ correction: Correction) -> Bool {
         let a = letters(correction.heard), b = letters(correction.corrected)
-        guard a.count >= 3, b.count >= 3, a != b || correction.heard.contains(where: { " -".contains($0) }) else { return false }
+        guard (3...maxLetters).contains(a.count), (3...maxLetters).contains(b.count), a != b || correction.heard.contains(where: { " -".contains($0) }) else { return false }
         return 1 - Double(distance(a, b)) / Double(max(a.count, b.count)) >= minimumSimilarity
     }
 

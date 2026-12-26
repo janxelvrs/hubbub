@@ -10,7 +10,7 @@
 - **Private.** Audio is processed on your Mac, kept in memory only, and never saved. The network is used once, to download the speech model.
 - **Fast.** A short sentence takes about 0.05 seconds to transcribe on an M3 Pro.
 - **Small.** The app is about 5 MB. The speech model adds about 460 MB.
-- **It learns.** Fix the same name twice and Mumbl gets it right from then on.
+- **It learns.** Fix the same name twice and Mumbl gets it right from then on. If the misheard word is a regular word itself, it waits for a third time.
 - **The right microphone.** It never records from virtual devices or from your iPhone, and it skips the built-in microphone when the lid is closed.
 
 ## Use it

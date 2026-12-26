@@ -8,17 +8,26 @@ actor Transcriber {
 
     private var loading: Task<AsrManager, Error>?
     private var activeVocabulary: [String] = []
+    private var onStatus: (@Sendable (AppStatus.Model) -> Void)?
+    /// Set when the files are complete but unusable. The next attempt then downloads them again.
+    private var needsFreshDownload = false
+
+    func observe(_ handler: @escaping @Sendable (AppStatus.Model) -> Void) { onStatus = handler }
 
     /// Loads the model once. Further calls wait for the same load, and a failed load is retried.
     @discardableResult
-    func load(onDownload: (@Sendable (Double) -> Void)? = nil) async throws -> AsrManager {
+    func load() async throws -> AsrManager {
         if let loading { return try await loading.value }
-        let task = Task { try await Self.makeManager(onDownload: onDownload) }
+        let task = Task { try await makeManager() }
         loading = task
+        onStatus?(.loading)
         do {
-            return try await task.value
+            let manager = try await task.value
+            onStatus?(.ready)
+            return manager
         } catch {
             loading = nil
+            onStatus?(.failed(error.localizedDescription))
             throw error
         }
     }
@@ -36,18 +45,28 @@ actor Transcriber {
         return try await Self.run(manager, samples, reuse: reuse)
     }
 
-    private static func makeManager(onDownload: (@Sendable (Double) -> Void)?) async throws -> AsrManager {
+    private func makeManager() async throws -> AsrManager {
         // Shared FluidAudio folder: an existing model is not downloaded again.
         let directory = AsrModels.defaultCacheDirectory(for: .v3)
         let models: AsrModels
-        if AsrModels.modelsExist(at: directory, version: .v3) {
-            models = try AsrModels.loadLocal(from: directory)
+        if !needsFreshDownload, AsrModels.modelsExist(at: directory, version: .v3) {
+            do {
+                models = try AsrModels.loadLocal(from: directory)
+            } catch {
+                needsFreshDownload = true
+                throw error
+            }
         } else {
-            models = try await AsrModels.downloadAndLoad(progressHandler: { onDownload?($0.fractionCompleted) })
+            let onStatus = onStatus
+            try await AsrModels.download(
+                force: needsFreshDownload, progressHandler: { onStatus?(.downloading($0.fractionCompleted)) })
+            needsFreshDownload = false
+            onStatus?(.loading)
+            models = try AsrModels.loadLocal(from: directory)
         }
         let manager = AsrManager(models: models)
         // The first run is much slower, so do it now.
-        _ = try await run(manager, [Float](repeating: 0, count: Recorder.sampleRate))
+        _ = try await Self.run(manager, [Float](repeating: 0, count: Recorder.sampleRate))
         return manager
     }
 

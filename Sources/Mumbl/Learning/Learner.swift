@@ -37,7 +37,11 @@ final class Learner {
     func observe(original: String, edited: String) -> [Correction] {
         var learned: [Correction] = []
         // Each correction counts only once per text.
-        let found = Set(CorrectionFinder.corrections(from: original, to: edited))
+        var found: [Correction] = []
+        for correction in CorrectionFinder.corrections(from: original, to: edited)
+        where !found.contains(where: { Self.same($0, correction) }) {
+            found.append(correction)
+        }
         for correction in found where isCandidate(correction) {
             let count = increase(correction)
             let needed = consistsOfRealWords(correction.heard) ? Self.requiredCountForRealWords : Self.requiredCount

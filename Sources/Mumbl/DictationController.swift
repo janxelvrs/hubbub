@@ -28,6 +28,8 @@ final class DictationController {
     private var reuse = BatchWindowReuseContext()
     /// Queues start and stop, so that a quick restart cannot overtake the stop.
     private var lastStep: Task<Void, Never>?
+    /// Queues results, so that texts arrive in the order they were spoken.
+    private var lastDelivery: Task<Void, Never>?
 
     init() {
         hotkeys.onAction = { [weak self] in self?.perform($0) }
@@ -118,23 +120,30 @@ final class DictationController {
         preview?.cancel()
         hintTask?.cancel()
         overlay.showTranscribing()
+        // The text belongs where the user is now, even if they switch apps before it is ready.
+        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let field = Settings.isOn(Settings.learn) ? app.map { editWatcher.captureField(in: $0) } : nil
         enqueue { [self] in
             // Record slightly longer, otherwise the last syllable is often cut off on release.
             try? await Task.sleep(for: .milliseconds(120))
             let samples = await recorder.stop()
             if Settings.isOn(Settings.sounds) { stopSound?.play() }
             // Outside the queue: the next recording may already start.
-            Task {
+            let previous = lastDelivery
+            lastDelivery = Task {
                 await preview?.value
-                await self.transcribeAndPaste(samples, id, pipeline, vocabulary, reuse)
+                await previous?.value
+                await self.transcribeAndPaste(samples, id, pipeline, vocabulary, reuse, app, field)
             }
         }
     }
 
     private func transcribeAndPaste(
-        _ samples: [Float], _ id: Int, _ pipeline: TextPipeline, _ vocabulary: [String], _ reuse: BatchWindowReuseContext
+        _ samples: [Float], _ id: Int, _ pipeline: TextPipeline, _ vocabulary: [String], _ reuse: BatchWindowReuseContext,
+        _ app: pid_t?, _ field: Task<EditWatcher.Field?, Never>?
     ) async {
         let message: String?
+        var didPaste = false
         do {
             let raw = try await transcriber.transcribe(samples, vocabulary: vocabulary, reuse: reuse)
             let text = pipeline.process(raw)
@@ -147,22 +156,31 @@ final class DictationController {
                 if Settings.isOn(Settings.saveHistory) {
                     history.add(text, duration: Double(samples.count) / Double(Recorder.sampleRate))
                 }
-                let pasted = paster.paste(Settings.isOn(Settings.trailingSpace) ? text + " " : text)
-                message = pasted ? nil : "Text copied to clipboard"
-                if pasted, Settings.isOn(Settings.learn) {
+                if NSWorkspace.shared.frontmostApplication?.processIdentifier != app {
+                    paster.copy(text)
+                    message = "You switched apps. Text copied to clipboard"
+                } else {
+                    didPaste = paster.paste(Settings.isOn(Settings.trailingSpace) ? text + " " : text)
+                    message = didPaste ? nil : "Text copied to clipboard"
+                }
+                if didPaste, let app, let field {
                     Task { [editWatcher, weak self] in
-                        await editWatcher.start(pasted: text) { self?.learn(from: $0, to: $1) }
+                        await editWatcher.start(pasted: text, app: app, field: field) { self?.learn(from: $0, to: $1) }
                     }
                 }
             }
         } catch {
             message = "Transcription failed: \(error.localizedDescription)"
         }
-        guard id == generation else { return }
-        if let message { overlay.showMessage(message) } else { overlay.hide() }
+        if id == generation {
+            if let message { overlay.showMessage(message) } else { overlay.hide() }
+        }
+        // Give the app time to read the clipboard before the next text replaces it.
+        if didPaste { try? await Task.sleep(for: .milliseconds(250)) }
     }
 
     private func learn(from original: String, to edited: String) {
+        guard Settings.isOn(Settings.learn) else { return }
         let learned = learner.observe(original: original, edited: edited)
         guard let first = learned.first, !active else { return }
         overlay.showMessage("Learned: \(first.heard) → \(first.corrected)" + (learned.count > 1 ? " and \(learned.count - 1) more" : ""))
@@ -173,8 +191,12 @@ final class DictationController {
         active = false
         previewTask?.cancel()
         hintTask?.cancel()
-        overlay.hide()
-        enqueue { [self] in _ = await recorder.stop() }
+        let id = generation
+        enqueue { [self] in
+            _ = await recorder.stop()
+            // Stay visible until the microphone is really off.
+            if id == generation { overlay.hide() }
+        }
     }
 
     private func askToConfirmCancel() {

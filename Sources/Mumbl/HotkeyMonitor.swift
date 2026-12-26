@@ -43,6 +43,10 @@ final class HotkeyMonitor {
     private func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            // The release may have been missed meanwhile. Without this, the recording would go on unnoticed.
+            if !CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(Settings.triggerKey.keyCode)) {
+                emit(logic.triggerUp(at: ProcessInfo.processInfo.systemUptime))
+            }
             return false
         }
         if event.getIntegerValueField(.eventSourceUserData) == Self.syntheticMarker { return false }

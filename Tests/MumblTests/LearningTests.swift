@@ -22,6 +22,16 @@ struct CorrectionFinderTests {
         #expect(find("", "Hallo").isEmpty)
     }
 
+    @Test(.timeLimit(.minutes(1))) func staysFastWithLongTexts() {
+        let long = (0..<20_000).map { "w\($0)" }
+        var edited = long
+        edited[10_000] = "Marlene"
+        var original = long
+        original[10_000] = "Marleen"
+        #expect(find(original.joined(separator: " "), edited.joined(separator: " ")).count == 1)
+        #expect(find(long.joined(separator: " "), long.reversed().joined(separator: " ")).isEmpty)
+    }
+
     @Test func locatesEditedRegion() {
         #expect(CorrectionFinder.editedRegion(in: "Hallo NEU Ende", before: "Hallo ", after: " Ende") == "NEU")
         #expect(CorrectionFinder.editedRegion(in: "", before: "Hallo ", after: "") == nil)
@@ -56,6 +66,11 @@ struct LearnerTests {
         #expect(learner.observe(original: "mit Mars Bar", edited: "mit MarsBAR").count == 1)
         for _ in 0..<5 { #expect(learner.observe(original: "ich gehen", edited: "ich gehe").isEmpty) }
         #expect(store.replacements.count == 1)
+    }
+
+    @Test func oneTextCountsOnlyOnce() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(make().0.observe(original: "Marleen mit marleen", edited: "Marlene mit Marlene").isEmpty)
     }
 
     @Test func neverRewritesOwnTerms() {
