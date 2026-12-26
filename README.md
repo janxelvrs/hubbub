@@ -38,6 +38,14 @@ The text is pasted at the cursor, and your clipboard is restored afterwards. You
 
 Hubbub understands the 25 European languages of [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and detects the language on its own. The interface is in English.
 
+## Install
+
+1. Download the latest **Hubbub-….dmg** from [Releases](https://github.com/janxelvrs/hubbub/releases/latest).
+2. Open it and drag Hubbub to Applications.
+3. Start Hubbub. A short guide walks you through both permissions, the download of the speech model, and a first dictation.
+
+The app is signed and notarized by Apple.
+
 ## Build it yourself
 
 You need Xcode 26 or later.
@@ -46,7 +54,7 @@ You need Xcode 26 or later.
 bin/install.sh
 ```
 
-This builds the app, moves it to `/Applications`, and starts it. A short guide then walks you through both permissions, the download of the speech model, and a first dictation.
+This builds the app, moves it to `/Applications`, and starts it.
 
 Without an Apple Development certificate the app is signed ad hoc. It works, but macOS then asks for the Accessibility permission again after every build.
 
