@@ -2,8 +2,8 @@
 // Run from the project folder: swift bin/make-icon.swift
 import AppKit
 
-/// Bars of the "M" as (top edge, bottom edge), 0 = top, 1 = bottom.
-let bars: [(top: CGFloat, bottom: CGFloat)] = [(0, 1), (0.10, 0.56), (0.36, 0.82), (0.10, 0.56), (0, 1)]
+/// Bars of the "H" as (top edge, bottom edge), 0 = top, 1 = bottom.
+let bars: [(top: CGFloat, bottom: CGFloat)] = [(0, 1), (0.35, 0.65), (0.26, 0.74), (0.35, 0.65), (0, 1)]
 
 func color(_ hex: Int) -> CGColor {
     CGColor(
@@ -37,7 +37,7 @@ func draw(pixels: Int) -> CGImage {
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
     context.restoreGState()
 
-    // Small sizes need bolder bars, otherwise the M blurs.
+    // Small sizes need bolder bars, otherwise the H blurs.
     let small = pixels <= 32
     let width: CGFloat = small ? 88 : 80
     let gap: CGFloat = small ? 50 : 44
@@ -54,7 +54,7 @@ func draw(pixels: Int) -> CGImage {
     return context.makeImage()!
 }
 
-let iconset = FileManager.default.temporaryDirectory.appending(path: "mumbl-\(UUID()).iconset")
+let iconset = FileManager.default.temporaryDirectory.appending(path: "hubbub-\(UUID()).iconset")
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 defer { try? FileManager.default.removeItem(at: iconset) }
 for points in [16, 32, 128, 256, 512] {

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds Mumbl, replaces /Applications/Mumbl.app and restarts it.
+# Builds Hubbub, replaces /Applications/Hubbub.app and restarts it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 bin/build-app.sh
-pkill -x Mumbl || true
-while pgrep -x Mumbl >/dev/null; do sleep 0.2; done
-rm -rf /Applications/Mumbl.app
+pkill -x Hubbub || true
+while pgrep -x Hubbub >/dev/null; do sleep 0.2; done
+rm -rf /Applications/Hubbub.app
 # Move instead of copy: two apps with the same identifier confuse macOS.
-mv build/Mumbl.app /Applications/Mumbl.app
-open /Applications/Mumbl.app
+mv build/Hubbub.app /Applications/Hubbub.app
+open /Applications/Hubbub.app

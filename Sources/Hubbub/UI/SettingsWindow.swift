@@ -52,7 +52,7 @@ struct SettingsView: View {
                 Logo().fill(.white).frame(width: 18, height: 15)
                     .frame(width: 34, height: 34)
                     .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 9))
-                Text("Mumbl").font(.system(size: 17, weight: .bold))
+                Text("Hubbub").font(.system(size: 17, weight: .bold))
             }
             .padding(.leading, 6)
             .padding(.bottom, 18)
@@ -119,7 +119,7 @@ final class SettingsWindow {
                 contentRect: NSRect(x: 0, y: 0, width: 820, height: 620),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false)
-            window.title = "Mumbl"
+            window.title = "Hubbub"
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.isMovableByWindowBackground = true

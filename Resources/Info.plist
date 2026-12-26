@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>de.elvision-studios.mumbl</string>
-    <key>CFBundleName</key><string>Mumbl</string>
-    <key>CFBundleExecutable</key><string>Mumbl</string>
+    <key>CFBundleIdentifier</key><string>de.elvision-studios.hubbub</string>
+    <key>CFBundleName</key><string>Hubbub</string>
+    <key>CFBundleExecutable</key><string>Hubbub</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
@@ -12,6 +12,6 @@
     <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Mumbl records your voice and turns it into text locally on this Mac.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Hubbub records your voice and turns it into text locally on this Mac.</string>
 </dict>
 </plist>

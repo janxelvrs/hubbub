@@ -13,9 +13,9 @@ extension Color {
         startPoint: .top, endPoint: .bottom)
 }
 
-/// The "M" made of sound bars, same shape as in the app icon.
+/// The "H" made of sound bars, same shape as in the app icon.
 struct Logo: Shape {
-    private static let bars: [(CGFloat, CGFloat)] = [(0, 1), (0.10, 0.56), (0.36, 0.82), (0.10, 0.56), (0, 1)]
+    private static let bars: [(CGFloat, CGFloat)] = [(0, 1), (0.35, 0.65), (0.26, 0.74), (0.35, 0.65), (0, 1)]
 
     func path(in rect: CGRect) -> Path {
         let width = rect.width / 7.2
@@ -42,7 +42,7 @@ extension Logo {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Mumbl"
+        image.accessibilityDescription = "Hubbub"
         return image
     }()
 }

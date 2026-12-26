@@ -6,10 +6,10 @@
 2. Store the credentials for notarization in the keychain. The command asks for the Apple ID, the team ID, and an [app-specific password](https://support.apple.com/102654):
 
    ```bash
-   xcrun notarytool store-credentials mumbl
+   xcrun notarytool store-credentials hubbub
    ```
 
-3. For Homebrew, create a public repository named `homebrew-tap` and copy `packaging/homebrew/mumbl.rb` to `Casks/mumbl.rb`.
+3. For Homebrew, create a public repository named `homebrew-tap` and copy `packaging/homebrew/hubbub.rb` to `Casks/hubbub.rb`.
 
 ## Every release
 
@@ -21,7 +21,7 @@
 People then install it with:
 
 ```bash
-brew install --cask OWNER/tap/mumbl
+brew install --cask OWNER/tap/hubbub
 ```
 
 Homebrew asks users to trust third-party taps.

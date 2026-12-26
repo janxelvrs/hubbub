@@ -1,23 +1,23 @@
 # Template for the Homebrew tap. Replace OWNER and sha256, see docs/RELEASING.md.
-cask "mumbl" do
+cask "hubbub" do
   version "0.4.0"
   sha256 "REPLACE_WITH_OUTPUT_OF_RELEASE_SCRIPT"
 
-  url "https://github.com/OWNER/mumbl/releases/download/v#{version}/Mumbl-#{version}.dmg"
-  name "Mumbl"
+  url "https://github.com/OWNER/hubbub/releases/download/v#{version}/Hubbub-#{version}.dmg"
+  name "Hubbub"
   desc "Private dictation that runs entirely on your device"
-  homepage "https://github.com/OWNER/mumbl"
+  homepage "https://github.com/OWNER/hubbub"
 
   depends_on arch: :arm64
   depends_on macos: ">= :sequoia"
 
-  app "Mumbl.app"
+  app "Hubbub.app"
 
-  uninstall quit: "de.elvision-studios.mumbl"
+  uninstall quit: "de.elvision-studios.hubbub"
 
   # The speech model is shared with other apps that use FluidAudio, so it stays.
   zap trash: [
-    "~/Library/Application Support/Mumbl",
-    "~/Library/Preferences/de.elvision-studios.mumbl.plist",
+    "~/Library/Application Support/Hubbub",
+    "~/Library/Preferences/de.elvision-studios.hubbub.plist",
   ]
 end

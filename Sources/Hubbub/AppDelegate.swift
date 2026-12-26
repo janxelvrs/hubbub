@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Opening Mumbl again from Finder or Spotlight shows the settings.
+    /// Opening Hubbub again from Finder or Spotlight shows the settings.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         settingsWindow.show()
         return false

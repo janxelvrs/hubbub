@@ -11,7 +11,7 @@ struct DictionaryPage: View {
     private enum Field { case word, original, replacement }
 
     var body: some View {
-        Page(title: "Dictionary", subtitle: "Teach Mumbl your names and terms.") {
+        Page(title: "Dictionary", subtitle: "Teach Hubbub your names and terms.") {
             IconButton(title: "Show file in Finder", icon: "folder") {
                 NSWorkspace.shared.activateFileViewerSelecting([store.file])
             }

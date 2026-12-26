@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds build/Mumbl.app. A stable signature matters: with an ad-hoc signature,
+# Builds build/Hubbub.app. A stable signature matters: with an ad-hoc signature,
 # macOS asks for the Accessibility permission again after every build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP=build/Mumbl.app
+APP=build/Hubbub.app
 if [ -z "${SIGN_IDENTITY:-}" ]; then
     SIGN_IDENTITY=-
     if security find-identity -v -p codesigning | grep -q '"Apple Development'; then
@@ -19,8 +19,8 @@ BIN="$(swift build -c release --arch arm64 --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/Mumbl" "$APP/Contents/MacOS/Mumbl"
-strip -x "$APP/Contents/MacOS/Mumbl"
+cp "$BIN/Hubbub" "$APP/Contents/MacOS/Hubbub"
+strip -x "$APP/Contents/MacOS/Hubbub"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
@@ -29,6 +29,6 @@ cp .build/checkouts/FluidAudio/LICENSE "$APP/Contents/Resources/LICENSE-FluidAud
 # Notarization requires a secure timestamp, which only works with a real certificate.
 TIMESTAMP=--timestamp=none
 case "$SIGN_IDENTITY" in "Developer ID"*) TIMESTAMP=--timestamp ;; esac
-codesign --force --options runtime $TIMESTAMP --entitlements Resources/Mumbl.entitlements --sign "$SIGN_IDENTITY" "$APP"
+codesign --force --options runtime $TIMESTAMP --entitlements Resources/Hubbub.entitlements --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 du -sh "$APP"

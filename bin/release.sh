@@ -6,21 +6,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
-DMG="build/Mumbl-$VERSION.dmg"
+DMG="build/Hubbub-$VERSION.dmg"
 STAGING="$(mktemp -d)"
 trap 'rm -rf "$STAGING"' EXIT
 
 swift test
 SIGN_IDENTITY="Developer ID Application" bin/build-app.sh
 
-mv build/Mumbl.app "$STAGING/Mumbl.app"
+mv build/Hubbub.app "$STAGING/Hubbub.app"
 ln -s /Applications "$STAGING/Applications"
 rm -f "$DMG"
-hdiutil create -quiet -volname Mumbl -srcfolder "$STAGING" -format UDZO "$DMG"
+hdiutil create -quiet -volname Hubbub -srcfolder "$STAGING" -format UDZO "$DMG"
 codesign --sign "Developer ID Application" --timestamp "$DMG"
 
 if [ -z "${SKIP_NOTARIZE:-}" ]; then
-    xcrun notarytool submit "$DMG" --keychain-profile "${NOTARY_PROFILE:-mumbl}" --wait
+    xcrun notarytool submit "$DMG" --keychain-profile "${NOTARY_PROFILE:-hubbub}" --wait
     xcrun stapler staple "$DMG"
     spctl --assess --type open --context context:primary-signature "$DMG"
 fi

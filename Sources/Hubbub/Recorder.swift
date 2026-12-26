@@ -9,8 +9,8 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
         var errorDescription: String? { Microphone.isLidClosed() ? "Lid closed, no external microphone" : "No microphone available" }
     }
 
-    private let controlQueue = DispatchQueue(label: "mumbl.recorder.control", qos: .userInteractive)
-    private let sampleQueue = DispatchQueue(label: "mumbl.recorder.samples", qos: .userInteractive)
+    private let controlQueue = DispatchQueue(label: "hubbub.recorder.control", qos: .userInteractive)
+    private let sampleQueue = DispatchQueue(label: "hubbub.recorder.samples", qos: .userInteractive)
 
     private var session: AVCaptureSession?  // controlQueue only
     private var samples: [Float] = []  // sampleQueue only

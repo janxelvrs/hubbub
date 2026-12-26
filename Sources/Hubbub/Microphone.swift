@@ -42,7 +42,7 @@ struct MicrophoneChoice {
 }
 
 enum Microphone {
-    /// Every microphone Mumbl would use. Loom, iPhones and the like are missing on purpose.
+    /// Every microphone Hubbub would use. Loom, iPhones and the like are missing on purpose.
     static func all() -> [AVCaptureDevice] { connected().filter { MicrophoneChoice.isAllowed(describe($0)) } }
 
     static func connected() -> [AVCaptureDevice] {

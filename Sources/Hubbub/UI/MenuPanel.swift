@@ -60,7 +60,7 @@ struct MenuPanel: View {
                 .frame(width: 30, height: 30)
                 .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 1) {
-                Text("Mumbl").font(.system(size: 14, weight: .bold))
+                Text("Hubbub").font(.system(size: 14, weight: .bold))
                 HStack(spacing: 5) {
                     Circle().fill(status.isReady ? .green : .orange).frame(width: 6, height: 6)
                     Text(status.text).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)

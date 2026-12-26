@@ -1,7 +1,7 @@
 import FluidAudio
 import Foundation
 import Testing
-@testable import Mumbl
+@testable import Hubbub
 
 struct TextPipelineTests {
     @Test(arguments: [
@@ -38,7 +38,7 @@ struct TextPipelineTests {
 
 @MainActor
 struct StoreTests {
-    private let folder = FileManager.default.temporaryDirectory.appending(path: "mumbl-\(UUID())")
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "hubbub-\(UUID())")
 
     @Test func dictionarySurvivesReloadAndNeverOverwritesBrokenFile() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -120,11 +120,11 @@ struct StoreTests {
     }
 }
 
-/// Needs the downloaded model: MUMBL_TEST_WAV=/path/file.wav swift test
+/// Needs the downloaded model: HUBBUB_TEST_WAV=/path/file.wav swift test
 struct LivePreviewTests {
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["MUMBL_TEST_WAV"] != nil))
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HUBBUB_TEST_WAV"] != nil))
     func previewsDoNotChangeFinalText() async throws {
-        let path = ProcessInfo.processInfo.environment["MUMBL_TEST_WAV"]!
+        let path = ProcessInfo.processInfo.environment["HUBBUB_TEST_WAV"]!
         let samples = try AudioConverter().resampleAudioFile(URL(fileURLWithPath: path))
         let transcriber = Transcriber()
         let direct = try await transcriber.transcribe(samples)

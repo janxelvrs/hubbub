@@ -70,6 +70,6 @@ enum Settings {
     }
 
     static var dataFolder: URL {
-        URL.applicationSupportDirectory.appending(path: "Mumbl", directoryHint: .isDirectory)
+        URL.applicationSupportDirectory.appending(path: "Hubbub", directoryHint: .isDirectory)
     }
 }

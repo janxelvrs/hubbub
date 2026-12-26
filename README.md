@@ -1,16 +1,16 @@
-<p align="center"><img src="docs/images/icon.png" width="128" alt="Mumbl icon"></p>
-<h1 align="center">Mumbl</h1>
+<p align="center"><img src="docs/images/icon.png" width="128" alt="Hubbub icon"></p>
+<h1 align="center">Hubbub</h1>
 <p align="center">Tap a key, talk, and your words appear wherever you are typing.<br>Fast, private dictation for the Mac. No account, no cloud, no setup.</p>
 
 <p align="center"><img src="docs/images/overlay.png" width="560" alt="Live preview while speaking"></p>
 
-## Why Mumbl
+## Why Hubbub
 
 - **Nothing to configure.** One good speech model, sensible defaults, and a panel with the few settings you need every day.
 - **Private.** Audio is processed on your Mac, kept in memory only, and never saved. The network is used once, to download the speech model.
 - **Fast.** A short sentence takes about 0.05 seconds to transcribe on an M3 Pro.
 - **Small.** The app is about 5 MB. The speech model adds about 460 MB.
-- **It learns.** Fix the same name twice and Mumbl gets it right from then on. If the misheard word is a regular word itself, it waits for a third time.
+- **It learns.** Fix the same name twice and Hubbub gets it right from then on. If the misheard word is a regular word itself, it waits for a third time.
 - **The right microphone.** It never records from virtual devices or from your iPhone, and it skips the built-in microphone when the lid is closed.
 
 ## Use it
@@ -36,7 +36,7 @@ The text is pasted at the cursor, and your clipboard is restored afterwards. You
 - macOS 15 or later
 - Permission for **Microphone** (to hear you) and **Accessibility** (to notice the key, insert text, and learn from your corrections)
 
-Mumbl understands the 25 European languages of [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and detects the language on its own. The interface is in English.
+Hubbub understands the 25 European languages of [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and detects the language on its own. The interface is in English.
 
 ## Build it yourself
 
@@ -67,7 +67,7 @@ key press → Recorder → Transcriber → TextPipeline → Paster → EditWatch
 | `Learning/` | Finds corrections and turns them into replacements |
 | `UI/` | Settings window and menu bar panel |
 
-Your data is in `~/Library/Application Support/Mumbl`: the dictionary (`dictionary.json`), the text history (`history.sqlite`), and pending corrections (`learning.json`, word pairs only).
+Your data is in `~/Library/Application Support/Hubbub`: the dictionary (`dictionary.json`), the text history (`history.sqlite`), and pending corrections (`learning.json`, word pairs only).
 
 ## Contribute
 
@@ -75,4 +75,4 @@ Ideas, bug reports, and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTIN
 
 ## License
 
-[GPL-3.0](LICENSE). Mumbl uses [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0) and downloads NVIDIA's Parakeet TDT 0.6b v3 model ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+[GPL-3.0](LICENSE). Hubbub uses [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0) and downloads NVIDIA's Parakeet TDT 0.6b v3 model ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Mumbl
+@testable import Hubbub
 
 struct CorrectionFinderTests {
     private func find(_ a: String, _ b: String) -> [Correction] { CorrectionFinder.corrections(from: a, to: b) }
@@ -41,7 +41,7 @@ struct CorrectionFinderTests {
 
 @MainActor
 struct LearnerTests {
-    private let folder = FileManager.default.temporaryDirectory.appending(path: "mumbl-\(UUID())")
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "hubbub-\(UUID())")
     private let real: Set<String> = ["ich", "gehen", "gehe", "mars", "bar", "mit", "treffe"]
 
     private func make() -> (Learner, DictionaryStore) {

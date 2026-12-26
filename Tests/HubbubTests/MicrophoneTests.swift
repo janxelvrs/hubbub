@@ -1,6 +1,6 @@
 import CoreAudio
 import Testing
-@testable import Mumbl
+@testable import Hubbub
 
 struct MicrophoneTests {
     private typealias Device = MicrophoneChoice.Device

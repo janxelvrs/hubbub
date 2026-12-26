@@ -1,6 +1,6 @@
 # Roadmap
 
-Mumbl is for people who want to talk instead of type and never want to choose a model, enter an API key, or read a manual. Every idea is measured against that.
+Hubbub is for people who want to talk instead of type and never want to choose a model, enter an API key, or read a manual. Every idea is measured against that.
 
 ## Next
 
@@ -10,7 +10,7 @@ Mumbl is for people who want to talk instead of type and never want to choose a 
 
 ## Help wanted
 
-- [ ] **Learning in more apps**: test which browsers and Electron apps let Mumbl read back corrections
+- [ ] **Learning in more apps**: test which browsers and Electron apps let Hubbub read back corrections
 - [ ] **Filler words in more languages** (`TextPipeline.swift`)
 - [ ] **VoiceOver and keyboard support** in the settings window and panel
 - [ ] **Import** a dictionary from other dictation apps

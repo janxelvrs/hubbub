@@ -12,4 +12,4 @@ body:
   - type: textarea
     id: solution
     attributes:
-      label: How could Mumbl help?
+      label: How could Hubbub help?

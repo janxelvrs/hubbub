@@ -17,8 +17,8 @@ bin/install.sh    # build, install, and start the app
 Two checks help without the interface:
 
 ```bash
-/Applications/Mumbl.app/Contents/MacOS/Mumbl --transcribe file.wav
-/Applications/Mumbl.app/Contents/MacOS/Mumbl --test-microphone
+/Applications/Hubbub.app/Contents/MacOS/Hubbub --transcribe file.wav
+/Applications/Hubbub.app/Contents/MacOS/Hubbub --test-microphone
 ```
 
 The second one records for two seconds and prints levels only.
@@ -33,4 +33,4 @@ The second one records for two seconds and prints levels only.
 
 ## License of contributions
 
-Mumbl is published under the [GPL-3.0](LICENSE). By opening a pull request you confirm that you wrote the change yourself or may submit it, and that it is published under this license. You also allow the project owner to distribute it as part of Mumbl under other terms, for example in the Mac App Store. You keep the copyright to your work.
+Hubbub is published under the [GPL-3.0](LICENSE). By opening a pull request you confirm that you wrote the change yourself or may submit it, and that it is published under this license. You also allow the project owner to distribute it as part of Hubbub under other terms, for example in the Mac App Store. You keep the copyright to your work.

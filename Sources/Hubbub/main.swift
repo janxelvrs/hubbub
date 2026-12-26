@@ -4,7 +4,7 @@ import FluidAudio
 
 Settings.registerDefaults()
 
-// Diagnosis without microphone and interface: Mumbl --transcribe file.wav
+// Diagnosis without microphone and interface: Hubbub --transcribe file.wav
 if let flag = CommandLine.arguments.firstIndex(of: "--transcribe"), CommandLine.arguments.count > flag + 1 {
     let url = URL(fileURLWithPath: CommandLine.arguments[flag + 1])
     do {

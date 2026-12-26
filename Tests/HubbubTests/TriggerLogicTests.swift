@@ -1,5 +1,5 @@
 import Testing
-@testable import Mumbl
+@testable import Hubbub
 
 struct TriggerLogicTests {
     @Test func holdRecordsUntilRelease() {
