@@ -9,22 +9,19 @@
    xcrun notarytool store-credentials hubbub
    ```
 
-3. For Homebrew, create a public repository named `homebrew-tap` and copy `packaging/homebrew/hubbub.rb` to `Casks/hubbub.rb`.
 
 ## Every release
 
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
 2. Run `bin/release.sh`. It tests, signs, notarizes, and prints the checksum.
 3. Tag the commit `v<version>` and attach the disk image to a GitHub release.
-4. Update `version` and `sha256` in the tap.
+4. Update `version` and `sha256` in `packaging/homebrew/hubbub.rb` and copy the file to `Casks/` in [homebrew-tap](https://github.com/janxelvrs/homebrew-tap).
 
 People then install it with:
 
 ```bash
-brew install --cask OWNER/tap/hubbub
+brew install --cask janxelvrs/tap/hubbub
 ```
-
-Homebrew asks users to trust third-party taps.
 
 ## Official Homebrew
 

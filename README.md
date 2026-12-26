@@ -44,6 +44,12 @@ Hubbub understands the 25 European languages of [Parakeet TDT 0.6b v3](https://h
 2. Open it and drag Hubbub to Applications.
 3. Start Hubbub. A short guide walks you through both permissions, the download of the speech model, and a first dictation.
 
+Or with [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask janxelvrs/tap/hubbub
+```
+
 The app is signed and notarized by Apple.
 
 ## Build it yourself
