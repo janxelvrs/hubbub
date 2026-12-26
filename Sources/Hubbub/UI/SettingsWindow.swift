@@ -21,6 +21,7 @@ struct SettingsView: View {
     let dictionary: DictionaryStore
     let history: HistoryStore
     let status: AppStatus
+    let updater: Updater
     @State var page = SettingsPage.general
 
     var body: some View {
@@ -29,7 +30,7 @@ struct SettingsView: View {
             Divider()
             Group {
                 switch page {
-                case .general: GeneralPage(status: status)
+                case .general: GeneralPage(status: status, updater: updater)
                 case .dictionary: DictionaryPage(store: dictionary)
                 case .history: HistoryPage(store: history)
                 }
@@ -109,8 +110,8 @@ final class SettingsWindow {
     private let makeView: () -> SettingsView
     private var window: NSWindow?
 
-    init(dictionary: DictionaryStore, history: HistoryStore, status: AppStatus) {
-        makeView = { SettingsView(dictionary: dictionary, history: history, status: status) }
+    init(dictionary: DictionaryStore, history: HistoryStore, status: AppStatus, updater: Updater) {
+        makeView = { SettingsView(dictionary: dictionary, history: history, status: status, updater: updater) }
     }
 
     func show() {

@@ -9,12 +9,13 @@
    xcrun notarytool store-credentials hubbub
    ```
 
+3. Updates are signed with a private key from the login keychain (`Private key for signing Sparkle updates`). Its public half is `SUPublicEDKey` in `Resources/Info.plist`. Keep a backup of the private key in a password manager and never commit it.
 
 ## Every release
 
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
-2. Run `bin/release.sh`. It tests, signs, notarizes, and prints the checksum.
-3. Tag the commit `v<version>` and attach the disk image to a GitHub release.
+2. Run `bin/release.sh`. It tests, signs, notarizes, writes the update list `build/appcast.xml`, and prints the checksum.
+3. Tag the commit `v<version>` and attach the disk image **and `appcast.xml`** to a GitHub release. Installed copies read the list from the latest release, so without it they find no updates.
 4. Update `version` and `sha256` in `packaging/homebrew/hubbub.rb` and copy the file to `Casks/` in [homebrew-tap](https://github.com/janxelvrs/homebrew-tap).
 
 People then install it with:

@@ -7,9 +7,9 @@
 ## Why Hubbub
 
 - **Nothing to configure.** One good speech model, sensible defaults, and a panel with the few settings you need every day.
-- **Private.** Audio is processed on your Mac, kept in memory only, and never saved. The network is used once, to download the speech model.
+- **Private.** Audio is processed on your Mac, kept in memory only, and never saved. The network is only used to download the speech model once and to look for updates.
 - **Fast.** A short sentence takes about 0.05 seconds to transcribe on an M3 Pro.
-- **Small.** The app is about 5 MB. The speech model adds about 460 MB.
+- **Small.** The app is about 8 MB. The speech model adds about 460 MB.
 - **It learns.** Fix the same name twice and Hubbub gets it right from then on. If the misheard word is a regular word itself, it waits for a third time.
 - **The right microphone.** It never records from virtual devices or from your iPhone, and it skips the built-in microphone when the lid is closed.
 
@@ -89,4 +89,4 @@ Ideas, bug reports, and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTIN
 
 ## License
 
-[GPL-3.0](LICENSE). Hubbub uses [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0) and downloads NVIDIA's Parakeet TDT 0.6b v3 model ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+[GPL-3.0](LICENSE). Hubbub uses [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0) and [Sparkle](https://sparkle-project.org) (MIT), and downloads NVIDIA's Parakeet TDT 0.6b v3 model ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

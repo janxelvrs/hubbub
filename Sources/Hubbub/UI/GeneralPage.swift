@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GeneralPage: View {
     let status: AppStatus
+    @Bindable var updater: Updater
     @AppStorage(Settings.microphoneID) private var microphoneID = ""
     @AppStorage(Settings.sounds) private var sounds = true
     @AppStorage(Settings.livePreview) private var livePreview = true
@@ -48,6 +49,14 @@ struct GeneralPage: View {
                     detail: "Text only, never audio. Keeps the last \(HistoryStore.limit)", isOn: $saveHistory)
                 RowDivider()
                 LoginItemRow()
+                RowDivider()
+                ToggleRow(
+                    icon: "arrow.down.circle.fill", title: "Check for updates",
+                    detail: "Asks GitHub once a day", isOn: $updater.checksAutomatically)
+                RowDivider()
+                Row(icon: "info", title: "Version \(Updater.version)") {
+                    Button("Check Now", action: updater.check).buttonStyle(BrandButtonStyle())
+                }
             }
         }
         .onAppear { microphones = Microphone.all() }

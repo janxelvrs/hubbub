@@ -6,6 +6,7 @@ import SwiftUI
 struct MenuPanel: View {
     let history: HistoryStore
     let status: AppStatus
+    let updater: Updater
     let retryModel: () -> Void
     let openSettings: () -> Void
 
@@ -21,6 +22,9 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             permissions
+            if let version = updater.available {
+                Button("Update to \(version)…", action: updater.check).buttonStyle(BrandButtonStyle())
+            }
             if let last = history.entries.first { lastDictation(last) }
             VStack(spacing: 0) {
                 choice("Key", value: trigger.title) {

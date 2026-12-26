@@ -18,18 +18,33 @@ swift build -c release --arch arm64
 BIN="$(swift build -c release --arch arm64 --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN/Hubbub" "$APP/Contents/MacOS/Hubbub"
 strip -x "$APP/Contents/MacOS/Hubbub"
+ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+# Only sandboxed apps need these services.
+rm -rf "$APP"/Contents/Frameworks/Sparkle.framework/{XPCServices,Versions/B/XPCServices}
+# Compile-time files, not needed in the app.
+rm -rf "$APP"/Contents/Frameworks/Sparkle.framework/{Headers,PrivateHeaders,Modules,Versions/B/Headers,Versions/B/PrivateHeaders,Versions/B/Modules}
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp .build/checkouts/FluidAudio/LICENSE "$APP/Contents/Resources/LICENSE-FluidAudio.txt"
 cp .build/checkouts/FluidAudio/ThirdPartyLicenses/fastcluster-LICENSE.md "$APP/Contents/Resources/LICENSE-fastcluster.txt"
+cp .build/checkouts/Sparkle/LICENSE "$APP/Contents/Resources/LICENSE-Sparkle.txt"
 
 # Notarization requires a secure timestamp, which only works with a real certificate.
 TIMESTAMP=--timestamp=none
 case "$SIGN_IDENTITY" in "Developer ID"*) TIMESTAMP=--timestamp ;; esac
-codesign --force --options runtime $TIMESTAMP --entitlements Resources/Hubbub.entitlements --sign "$SIGN_IDENTITY" "$APP"
-codesign --verify --strict "$APP"
+# Without a certificate, the hardened runtime would refuse to load Sparkle.
+RUNTIME="--options runtime"
+[ "$SIGN_IDENTITY" = - ] && RUNTIME=
+sign() { codesign --force $RUNTIME $TIMESTAMP --sign "$SIGN_IDENTITY" "$@"; }
+# From the inside out.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+sign "$SPARKLE/Versions/B/Autoupdate"
+sign "$SPARKLE/Versions/B/Updater.app"
+sign "$SPARKLE"
+sign --entitlements Resources/Hubbub.entitlements "$APP"
+codesign --verify --deep --strict "$APP"
 du -sh "$APP"

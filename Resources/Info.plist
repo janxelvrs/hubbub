@@ -8,10 +8,16 @@
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleShortVersionString</key><string>0.5.2</string>
-    <key>CFBundleVersion</key><string>7</string>
+    <key>CFBundleShortVersionString</key><string>0.6.0</string>
+    <key>CFBundleVersion</key><string>8</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>Hubbub records your voice and turns it into text locally on this Mac.</string>
+    <key>SUFeedURL</key><string>https://github.com/janxelvrs/hubbub/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>l/jcV1dqOJK50WqpdZkBUkvqtWOF07pt1XvSG8GIcdQ=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SURequireFeedBundleIdentifier</key><true/>
 </dict>
 </plist>

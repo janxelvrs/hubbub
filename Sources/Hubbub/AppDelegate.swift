@@ -5,17 +5,18 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = DictationController()
     private lazy var settingsWindow = SettingsWindow(
-        dictionary: controller.dictionary, history: controller.history, status: status)
+        dictionary: controller.dictionary, history: controller.history, status: status, updater: updater)
     private lazy var welcomeWindow = WelcomeWindow(status: status, retryModel: { [unowned self] in loadModel() })
     private var menuBarItem: MenuBarItem?
     private let status = AppStatus()
+    private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = Self.mainMenu()
         let menuBarItem = MenuBarItem { [unowned self] in
             status.refreshMicrophone()
             return MenuPanel(
-                history: controller.history, status: status,
+                history: controller.history, status: status, updater: updater,
                 retryModel: { self.loadModel() },
                 openSettings: {
                     self.settingsWindow.show()
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return status.model == .ready
         }
 
+        updater.start()
         loadModel()
         status.refreshMicrophone()
         if !Settings.isOn(Settings.welcomed) { welcomeWindow.show() }

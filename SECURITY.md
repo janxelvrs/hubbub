@@ -17,4 +17,5 @@ Good to know:
 
 - The speech model comes from Hugging Face over HTTPS, pinned to one exact version. If another app already downloaded the model to the shared FluidAudio folder, Hubbub uses that copy without checking it.
 - Learning cannot fully tell your edits from changes a web page makes to its own text field. It needs a key press after pasting, repeated corrections, and plain letters or digits. Learned replacements are marked in the dictionary, where you can delete them, and learning can be switched off.
+- Updates come from the GitHub releases of this repository. Hubbub only installs them if they are signed with our own key and the list of updates is signed as well.
 - The text history is not encrypted. Other programs running under your user account can read it. It can be switched off and deleted.

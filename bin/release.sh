@@ -25,5 +25,13 @@ if [ -z "${SKIP_NOTARIZE:-}" ]; then
     spctl --assess --type open --context context:primary-signature "$DMG"
 fi
 
+# The signed list of updates that installed copies read. Contains only this version.
+FEED="$STAGING/feed"
+mkdir "$FEED"
+cp "$DMG" "$FEED/"
+.build/artifacts/sparkle/Sparkle/bin/generate_appcast \
+    --download-url-prefix "https://github.com/janxelvrs/hubbub/releases/download/v$VERSION/" \
+    --link https://github.com/janxelvrs/hubbub/releases -o build/appcast.xml "$FEED"
+
 echo "$DMG"
 shasum -a 256 "$DMG"

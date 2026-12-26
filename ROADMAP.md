@@ -4,7 +4,6 @@ Hubbub is for people who want to talk instead of type and never want to choose a
 
 ## Next
 
-- [ ] **Automatic updates**
 - [ ] **Interface in more languages**, starting with German
 
 ## Help wanted
