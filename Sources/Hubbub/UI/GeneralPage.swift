@@ -64,13 +64,13 @@ struct GeneralPage: View {
             CardSection(title: "Needed before you can dictate") {
                 if !status.microphoneAllowed {
                     Row(icon: "mic.slash.fill", title: "Microphone", detail: "To hear you") {
-                        Button("Allow…") { status.openMicrophoneSettings() }.buttonStyle(BrandButtonStyle())
+                        Button("Allow…") { Task { await status.requestMicrophone() } }.buttonStyle(BrandButtonStyle())
                     }
                 }
                 if !status.microphoneAllowed, !status.hotkeyActive { RowDivider() }
                 if !status.hotkeyActive {
                     Row(icon: "keyboard.fill", title: "Accessibility", detail: "To notice the key and insert text") {
-                        Button("Allow…") { status.openAccessibilitySettings() }.buttonStyle(BrandButtonStyle())
+                        Button("Allow…") { status.allowAccessibility() }.buttonStyle(BrandButtonStyle())
                     }
                 }
             }

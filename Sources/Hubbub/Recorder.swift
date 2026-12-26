@@ -14,12 +14,17 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
 
     private var session: AVCaptureSession?  // controlQueue only
     private var samples: [Float] = []  // sampleQueue only
+    private var observers: [NSObjectProtocol] = []  // controlQueue only
     private(set) var lastFormat: AudioStreamBasicDescription?  // for --test-microphone
     private var onReady: (@Sendable () -> Void)?  // sampleQueue only
     private var onLevel: (@Sendable (Float) -> Void)?  // sampleQueue only
 
     /// `onReady` fires with the first real audio buffer. From then on no word is lost.
-    func start(onReady: @escaping @Sendable () -> Void, onLevel: @escaping @Sendable (Float) -> Void) async throws {
+    /// `onFailure` fires when the microphone disappears during the recording.
+    func start(
+        onReady: @escaping @Sendable () -> Void, onLevel: @escaping @Sendable (Float) -> Void,
+        onFailure: @escaping @Sendable () -> Void = {}
+    ) async throws {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             controlQueue.async {
                 do {
@@ -31,6 +36,7 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
                     }
                     let session = try self.makeSession()
                     self.session = session
+                    self.observe(session, onFailure)
                     session.startRunning()
                     done.resume()
                 } catch {
@@ -53,6 +59,7 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
             controlQueue.async {
                 self.session?.stopRunning()
                 self.session = nil
+                self.removeObservers()
                 let result = self.sampleQueue.sync {
                     self.onReady = nil
                     self.onLevel = nil
@@ -62,6 +69,22 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
                 done.resume(returning: result)
             }
         }
+    }
+
+    private func observe(_ session: AVCaptureSession, _ onFailure: @escaping @Sendable () -> Void) {
+        removeObservers()
+        let device = session.inputs.lazy.compactMap { ($0 as? AVCaptureDeviceInput)?.device }.first
+        observers = [
+            NotificationCenter.default.addObserver(
+                forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { _ in onFailure() },
+            NotificationCenter.default.addObserver(
+                forName: AVCaptureDevice.wasDisconnectedNotification, object: device, queue: nil) { _ in onFailure() },
+        ]
+    }
+
+    private func removeObservers() {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
     }
 
     private func makeSession() throws -> AVCaptureSession {

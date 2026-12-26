@@ -21,8 +21,18 @@ struct TriggerLogicTests {
     @Test func shortcutDiscardsRecordingItStarted() {
         var t = TriggerLogic()
         _ = t.triggerDown(at: 0)
-        #expect(t.otherInput() == .cancel)
+        #expect(t.otherInput(at: 0.2, isClick: false) == .cancel)
         #expect(t.triggerUp(at: 1) == nil)
+        _ = t.triggerDown(at: 2)
+        #expect(t.otherInput(at: 2.2, isClick: true) == .cancel)
+    }
+
+    @Test func clickDuringLongHoldKeepsRecording() {
+        var t = TriggerLogic()
+        _ = t.triggerDown(at: 0)
+        #expect(t.otherInput(at: 30, isClick: true) == nil)
+        #expect(t.isRecording)
+        #expect(t.triggerUp(at: 31) == .finish)
     }
 
     @Test func shortcutDuringHandsFreeKeepsRecording() {
@@ -30,7 +40,7 @@ struct TriggerLogicTests {
         _ = t.triggerDown(at: 0)
         _ = t.triggerUp(at: 0.1)
         _ = t.triggerDown(at: 3)
-        #expect(t.otherInput() == nil)
+        #expect(t.otherInput(at: 3.1, isClick: false) == nil)
         #expect(t.triggerUp(at: 3.2) == nil)
         #expect(t.isRecording)
     }

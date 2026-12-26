@@ -24,6 +24,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         self.menuBarItem = menuBarItem
         controller.onStart = { menuBarItem.close() }
+        controller.isModelReady = { [unowned self] in
+            if case .failed = status.model { loadModel() }
+            return status.model == .ready
+        }
 
         loadModel()
         status.refreshMicrophone()
@@ -34,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 await status.requestMicrophone()
                 status.requestAccessibility()
             }
-            await activateHotkey()
+            await watchPermission()
         }
     }
 
@@ -57,12 +61,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Waits until the Accessibility permission is granted.
-    private func activateHotkey() async {
-        while !(AXIsProcessTrusted() && controller.hotkeys.start()) {
-            try? await Task.sleep(for: .seconds(1.5))
+    /// Turns the recording key on and off with the Accessibility permission, which can change at any time.
+    private func watchPermission() async {
+        while true {
+            let active = AXIsProcessTrusted() && controller.hotkeys.start()
+            if !active, status.hotkeyActive {
+                // The key no longer arrives, so nobody could end the recording.
+                controller.interrupt("Accessibility permission removed")
+                controller.hotkeys.stop()
+            }
+            if active != status.hotkeyActive { status.hotkeyActive = active }
+            try? await Task.sleep(for: .seconds(1.5), tolerance: .seconds(0.5))
         }
-        status.hotkeyActive = true
     }
 
     /// Invisible but required: without a main menu, Cmd+C, Cmd+V and Cmd+W do not work in the settings window.

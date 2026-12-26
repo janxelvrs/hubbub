@@ -10,6 +10,13 @@ final class DictationController {
     let history = HistoryStore()
 
     var onStart: (() -> Void)?
+    /// Whether the speech model can be used right now.
+    var isModelReady: () -> Bool = { true }
+
+    /// A forgotten recording ends on its own.
+    private static let maximumDuration: Duration = .seconds(30 * 60)
+    /// After a longer wait the user has probably moved on, so the text is not pasted anymore.
+    private static let maximumWait: Duration = .seconds(5)
 
     private let recorder = Recorder()
     private let overlay = Overlay()
@@ -24,6 +31,7 @@ final class DictationController {
     private var active = false
     private var hintTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
+    private var limitTask: Task<Void, Never>?
     private var pipeline = TextPipeline()
     private var reuse = BatchWindowReuseContext()
     /// Queues start and stop, so that a quick restart cannot overtake the stop.
@@ -33,6 +41,23 @@ final class DictationController {
 
     init() {
         hotkeys.onAction = { [weak self] in self?.perform($0) }
+        // Never keep listening while nobody is at the Mac.
+        observe(DistributedNotificationCenter.default(), .init("com.apple.screenIsLocked"))
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.willSleepNotification)
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.sessionDidResignActiveNotification)
+    }
+
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name) {
+        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.interrupt("Mac locked") }
+        }
+    }
+
+    /// Ends the recording without the user. The text goes to the clipboard, because nobody chose a place for it.
+    func interrupt(_ reason: String) {
+        guard active else { return }
+        hotkeys.reset()
+        finish(interruption: reason)
     }
 
     private func perform(_ action: TriggerLogic.Action) {
@@ -53,6 +78,11 @@ final class DictationController {
     }
 
     private func start() {
+        guard isModelReady() else {
+            hotkeys.reset()
+            overlay.showMessage("Speech recognition is not ready yet")
+            return
+        }
         generation += 1
         active = true
         let id = generation
@@ -67,16 +97,24 @@ final class DictationController {
             removeFillers: Settings.isOn(Settings.removeFillers), paragraphs: Settings.isOn(Settings.paragraphs),
             replacer: Replacer(dictionary.rules))
         reuse = BatchWindowReuseContext()
+        limitTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.maximumDuration)
+            if !Task.isCancelled { self?.interrupt("Stopped after 30 minutes") }
+        }
 
         enqueue { [self] in
             guard id == generation, active else { return }
             do {
                 try await recorder.start(
                     onReady: { Task { @MainActor in self.recordingIsLive(id) } },
-                    onLevel: { rms in Task { @MainActor in self.overlay.model.push(rms) } })
+                    onLevel: { rms in Task { @MainActor in self.overlay.model.push(rms) } },
+                    onFailure: {
+                        Task { @MainActor in if id == self.generation { self.interrupt("Microphone disconnected") } }
+                    })
             } catch {
                 guard id == generation else { return }
                 active = false
+                limitTask?.cancel()
                 hotkeys.reset()
                 overlay.showMessage(error.localizedDescription)
             }
@@ -111,7 +149,7 @@ final class DictationController {
         }
     }
 
-    private func finish() {
+    private func finish(interruption: String? = nil) {
         guard active else { return }
         active = false
         let id = generation
@@ -119,11 +157,12 @@ final class DictationController {
         let (pipeline, reuse, vocabulary) = (pipeline, reuse, dictionary.boostedWords)
         preview?.cancel()
         hintTask?.cancel()
+        limitTask?.cancel()
         overlay.showTranscribing()
         // The text belongs where the user is now, even if they switch apps before it is ready.
         let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
         // Nothing to learn from in our own windows.
-        let learns = Settings.isOn(Settings.learn) && app != ProcessInfo.processInfo.processIdentifier
+        let learns = interruption == nil && Settings.isOn(Settings.learn) && app != ProcessInfo.processInfo.processIdentifier
         let field = learns ? app.map { editWatcher.captureField(in: $0) } : nil
         enqueue { [self] in
             // Record slightly longer, otherwise the last syllable is often cut off on release.
@@ -135,15 +174,17 @@ final class DictationController {
             lastDelivery = Task {
                 await preview?.value
                 await previous?.value
-                await self.transcribeAndPaste(samples, id, pipeline, vocabulary, reuse, app, field)
+                await self.transcribeAndPaste(samples, id, pipeline, vocabulary, reuse, app, field, interruption)
             }
         }
     }
 
     private func transcribeAndPaste(
         _ samples: [Float], _ id: Int, _ pipeline: TextPipeline, _ vocabulary: [String], _ reuse: BatchWindowReuseContext,
-        _ app: pid_t?, _ field: Task<EditWatcher.Field?, Never>?
+        _ app: pid_t?, _ field: Task<EditWatcher.Field?, Never>?, _ interruption: String?
     ) async {
+        let clock = ContinuousClock()
+        let began = clock.now
         let message: String?
         var didPaste = false
         do {
@@ -158,7 +199,13 @@ final class DictationController {
                 if Settings.isOn(Settings.saveHistory) {
                     history.add(text, duration: Double(samples.count) / Double(Recorder.sampleRate))
                 }
-                if NSWorkspace.shared.frontmostApplication?.processIdentifier != app {
+                if let interruption {
+                    paster.copy(text)
+                    message = "\(interruption). Text copied to clipboard"
+                } else if clock.now - began > Self.maximumWait {
+                    paster.copy(text)
+                    message = "This took a while. Text copied to clipboard"
+                } else if NSWorkspace.shared.frontmostApplication?.processIdentifier != app {
                     paster.copy(text)
                     message = "You switched apps. Text copied to clipboard"
                 } else {
@@ -166,8 +213,13 @@ final class DictationController {
                     message = didPaste ? nil : "Text copied to clipboard"
                 }
                 if didPaste, let app, let field {
+                    let pastedAt = ProcessInfo.processInfo.systemUptime
                     Task { [editWatcher, weak self] in
-                        await editWatcher.start(pasted: text, app: app, field: field) { self?.learn(from: $0, to: $1) }
+                        await editWatcher.start(pasted: text, app: app, field: field) {
+                            // Without a key press, the app or web page changed the text and not the user.
+                            guard let self, self.hotkeys.lastKeyPress > pastedAt else { return }
+                            self.learn(from: $0, to: $1)
+                        }
                     }
                 }
             }
@@ -193,6 +245,7 @@ final class DictationController {
         active = false
         previewTask?.cancel()
         hintTask?.cancel()
+        limitTask?.cancel()
         let id = generation
         enqueue { [self] in
             _ = await recorder.stop()

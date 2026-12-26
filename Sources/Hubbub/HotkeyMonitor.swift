@@ -7,11 +7,14 @@ final class HotkeyMonitor {
     nonisolated static let syntheticMarker: Int64 = 0x4D554D42
 
     var onAction: ((TriggerLogic.Action) -> Void)?
+    /// When the user last pressed any key. Only the time, never which key.
+    private(set) var lastKeyPress: TimeInterval = 0
 
     private static let escapeKeyCode: Int64 = 53
 
     private var logic = TriggerLogic()
     private var tap: CFMachPort?
+    private var source: CFRunLoopSource?
 
     func start() -> Bool {
         guard tap == nil else { return true }
@@ -34,7 +37,16 @@ final class HotkeyMonitor {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         self.tap = tap
+        self.source = source
         return true
+    }
+
+    /// Needed when the permission is withdrawn: the old tap never works again.
+    func stop() {
+        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        if let tap { CFMachPortInvalidate(tap) }
+        (tap, source) = (nil, nil)
+        reset()
     }
 
     func reset() { logic.reset() }
@@ -54,6 +66,7 @@ final class HotkeyMonitor {
         let now = ProcessInfo.processInfo.systemUptime
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let trigger = Settings.triggerKey
+        if type == .keyDown { lastKeyPress = now }
 
         switch type {
         case .flagsChanged where keyCode == trigger.keyCode:
@@ -62,8 +75,10 @@ final class HotkeyMonitor {
         case .keyDown where keyCode == Self.escapeKeyCode && logic.isRecording:
             if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { emit(logic.escape(at: now)) }
             return true
-        case .flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown:
-            emit(logic.otherInput())
+        case .flagsChanged, .keyDown:
+            emit(logic.otherInput(at: now, isClick: false))
+        case .leftMouseDown, .rightMouseDown:
+            emit(logic.otherInput(at: now, isClick: true))
         default:
             break
         }

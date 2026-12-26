@@ -3,7 +3,7 @@ import AppKit
 /// Inserts text through the clipboard and Cmd+V, then restores the previous clipboard contents.
 @MainActor
 final class Paster {
-    private static let restoreDelay: Duration = .seconds(1)
+    private static let restoreDelay: Duration = .seconds(2)
 
     private struct Pending {
         let items: [NSPasteboardItem]
@@ -34,7 +34,7 @@ final class Paster {
         item.setString(text, forType: .string)
         // Convention that tells clipboard managers not to store this entry.
         item.setData(Data(), forType: .init("org.nspasteboard.TransientType"))
-        pasteboard.clearContents()
+        clear()
         pasteboard.writeObjects([item])
 
         // Before posting: whatever is copied from here on belongs to someone else.
@@ -49,7 +49,7 @@ final class Paster {
             self.pending = nil
             // If something was copied in the meantime, the new contents win.
             guard self.pasteboard.changeCount == changeCount else { return }
-            self.pasteboard.clearContents()
+            self.clear()
             if !previous.isEmpty { self.pasteboard.writeObjects(previous) }
         }
         pending = Pending(items: previous, changeCount: changeCount, task: task)
@@ -60,13 +60,19 @@ final class Paster {
     func copy(_ text: String) {
         pending?.task.cancel()
         pending = nil
-        pasteboard.clearContents()
+        clear()
         pasteboard.setString(text, forType: .string)
     }
 
+    /// Without this option, macOS offers the clipboard to the user's other devices (Universal Clipboard).
+    private func clear() { pasteboard.prepareForNewContents(with: .currentHostOnly) }
+
     /// Copies every format, because the original items become invalid once the clipboard is overwritten.
     private func snapshot() -> [NSPasteboardItem] {
-        (pasteboard.pasteboardItems ?? []).map { original in
+        let items = pasteboard.pasteboardItems ?? []
+        // Password managers clear their entry after a while. A restored copy would stay forever.
+        guard !items.contains(where: { $0.types.contains(.init("org.nspasteboard.ConcealedType")) }) else { return [] }
+        return items.map { original in
             let copy = NSPasteboardItem()
             for type in original.types {
                 if let data = original.data(forType: type) { copy.setData(data, forType: type) }

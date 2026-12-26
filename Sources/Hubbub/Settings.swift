@@ -70,6 +70,13 @@ enum Settings {
         UserDefaults.standard.string(forKey: trigger).flatMap(TriggerKey.init) ?? .rightCommand
     }
 
+    /// Dictations are private, so other users of this Mac must not be able to read the folder.
+    static func protectDataFolder() {
+        let attributes: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
+        try? FileManager.default.createDirectory(at: dataFolder, withIntermediateDirectories: true, attributes: attributes)
+        try? FileManager.default.setAttributes(attributes, ofItemAtPath: dataFolder.path)
+    }
+
     static var dataFolder: URL {
         URL.applicationSupportDirectory.appending(path: "Hubbub", directoryHint: .isDirectory)
     }

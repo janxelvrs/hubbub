@@ -38,9 +38,13 @@ struct TriggerLogic {
     }
 
     /// Another key or a mouse click while the recording key is down.
-    mutating func otherInput() -> Action? {
-        defer { press = nil }
-        if case .starting = press { return end(.cancel) }
+    /// Clicking into a text field during a long hold is not a shortcut, and must not discard the dictation.
+    mutating func otherInput(at time: TimeInterval, isClick: Bool) -> Action? {
+        if case .starting(let began) = press {
+            if isClick, time - began >= Self.holdThreshold { return nil }
+            return end(.cancel)
+        }
+        press = nil
         return nil
     }
 

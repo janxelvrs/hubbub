@@ -25,6 +25,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp .build/checkouts/FluidAudio/LICENSE "$APP/Contents/Resources/LICENSE-FluidAudio.txt"
+cp .build/checkouts/FluidAudio/ThirdPartyLicenses/fastcluster-LICENSE.md "$APP/Contents/Resources/LICENSE-fastcluster.txt"
 
 # Notarization requires a secure timestamp, which only works with a real certificate.
 TIMESTAMP=--timestamp=none

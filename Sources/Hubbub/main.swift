@@ -3,6 +3,8 @@ import AppKit
 import FluidAudio
 
 Settings.registerDefaults()
+Settings.protectDataFolder()
+Transcriber.pinModelSource()
 
 // Diagnosis without microphone and interface: Hubbub --transcribe file.wav
 if let flag = CommandLine.arguments.firstIndex(of: "--transcribe"), CommandLine.arguments.count > flag + 1 {

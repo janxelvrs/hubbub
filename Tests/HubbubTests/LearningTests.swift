@@ -50,6 +50,15 @@ struct LearnerTests {
         return (Learner(dictionary: store, file: folder.appending(path: "l.json")) { real.contains($0.lowercased()) }, store)
     }
 
+    @Test func neverLearnsSymbolsOrInvisibleCharacters() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, store) = make()
+        for bad in ["Mar$lene", "Marl/ene", "Mar\u{200B}lene", "Mar\u{202E}lene"] {
+            for _ in 0..<4 { #expect(learner.observe(original: "treffe Marleen", edited: "treffe \(bad)").isEmpty) }
+        }
+        #expect(store.replacements.isEmpty)
+    }
+
     @Test func learnsOnSecondCorrectionEvenAfterRestart() {
         defer { try? FileManager.default.removeItem(at: folder) }
         #expect(make().0.observe(original: "ich treffe Marleen", edited: "ich treffe Marlene").isEmpty)

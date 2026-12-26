@@ -8,6 +8,7 @@ final class Learner {
     static let requiredCount = 2
     static let requiredCountForRealWords = 3
     private static let maxPending = 300
+    private static let allowed = CharacterSet.letters.union(.decimalDigits).union(CharacterSet(charactersIn: " -'’."))
 
     private struct Contents: Codable {
         struct Pending: Codable {
@@ -58,6 +59,8 @@ final class Learner {
         guard !consistsOfRealWords(correction.corrected) else { return false }
         // The comma separates spellings in replacements.
         guard !correction.heard.contains(","), !correction.corrected.contains(",") else { return false }
+        // The edit may come from the app or web page instead of the user, so no symbols or invisible characters.
+        guard correction.corrected.unicodeScalars.allSatisfy(Self.allowed.contains) else { return false }
         // A rule that changes the user's own terms again would conflict with the existing ones.
         return !dictionary.isOwnTerm(correction.heard)
     }

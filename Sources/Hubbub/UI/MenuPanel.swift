@@ -75,10 +75,10 @@ struct MenuPanel: View {
 
     @ViewBuilder private var permissions: some View {
         if !status.microphoneAllowed {
-            Button("Allow Microphone…", action: status.openMicrophoneSettings).buttonStyle(BrandButtonStyle())
+            Button("Allow Microphone…") { Task { await status.requestMicrophone() } }.buttonStyle(BrandButtonStyle())
         }
         if !status.hotkeyActive {
-            Button("Allow Accessibility…", action: status.openAccessibilitySettings).buttonStyle(BrandButtonStyle())
+            Button("Allow Accessibility…", action: status.allowAccessibility).buttonStyle(BrandButtonStyle())
         }
     }
 

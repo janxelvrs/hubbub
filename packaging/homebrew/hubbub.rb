@@ -1,6 +1,6 @@
 # Template for the Homebrew tap. Replace OWNER and sha256, see docs/RELEASING.md.
 cask "hubbub" do
-  version "0.5.0"
+  version "0.5.1"
   sha256 "REPLACE_WITH_OUTPUT_OF_RELEASE_SCRIPT"
 
   url "https://github.com/OWNER/hubbub/releases/download/v#{version}/Hubbub-#{version}.dmg"

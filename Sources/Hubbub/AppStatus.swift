@@ -41,6 +41,12 @@ final class AppStatus {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
+    /// The request also puts the app on the list in System Settings.
+    func allowAccessibility() {
+        requestAccessibility()
+        openAccessibilitySettings()
+    }
+
     func openMicrophoneSettings() { openPrivacySettings("Privacy_Microphone") }
     func openAccessibilitySettings() { openPrivacySettings("Privacy_Accessibility") }
 
