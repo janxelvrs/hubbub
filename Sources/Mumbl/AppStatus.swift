@@ -1,0 +1,35 @@
+import AVFoundation
+import AppKit
+
+/// Zustand für Menü und Einstellungsfenster.
+@MainActor
+@Observable
+final class AppStatus {
+    enum Model: Equatable { case loading, downloading(Double), ready, failed(String) }
+
+    var model = Model.loading
+    var hotkeyActive = false
+    var microphoneAllowed = false
+
+    var isReady: Bool { model == .ready && hotkeyActive && microphoneAllowed }
+
+    var text: String {
+        switch model {
+        case .failed(let reason): "Model error: \(reason)"
+        case .downloading(let fraction): "Downloading model: \(Int(fraction * 100))%"
+        case .loading: "Preparing model…"
+        case .ready: hotkeyActive && microphoneAllowed ? "Ready" : "Permissions missing"
+        }
+    }
+
+    func refreshMicrophone() {
+        microphoneAllowed = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+    }
+
+    func openMicrophoneSettings() { openPrivacySettings("Privacy_Microphone") }
+    func openAccessibilitySettings() { openPrivacySettings("Privacy_Accessibility") }
+
+    private func openPrivacySettings(_ pane: String) {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+    }
+}

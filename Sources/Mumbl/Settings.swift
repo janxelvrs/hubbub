@@ -14,6 +14,15 @@ enum TriggerKey: String, CaseIterable, Identifiable {
         }
     }
 
+    var symbol: String {
+        switch self {
+        case .rightCommand: "⌘"
+        case .rightOption: "⌥"
+        case .rightControl: "⌃"
+        case .function: "fn"
+        }
+    }
+
     var keyCode: Int64 {
         switch self {
         case .rightCommand: 54

@@ -3,13 +3,11 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private enum ModelState { case loading, downloading(Double), ready, failed(String) }
-
     private let controller = DictationController()
-    private lazy var settingsWindow = SettingsWindow(dictionary: controller.dictionary, history: controller.history)
+    private lazy var settingsWindow = SettingsWindow(
+        dictionary: controller.dictionary, history: controller.history, status: status)
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private var modelState = ModelState.loading
-    private var hotkeyActive = false
+    private let status = AppStatus()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "Mumbl")
@@ -21,23 +19,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loadModel()
         Task {
             _ = await AVCaptureDevice.requestAccess(for: .audio)
+            status.refreshMicrophone()
             await activateHotkey()
         }
     }
 
+    /// Mumbl im Finder oder Spotlight erneut öffnen zeigt die Einstellungen.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        settingsWindow.show()
+        return false
+    }
+
     private func loadModel() {
-        modelState = .loading
+        status.model = .loading
         Task {
             do {
                 try await controller.transcriber.load(onDownload: { fraction in
                     Task { @MainActor in
-                        if case .ready = self.modelState { return }
-                        self.modelState = .downloading(fraction)
+                        if self.status.model == .ready { return }
+                        self.status.model = .downloading(fraction)
                     }
                 })
-                modelState = .ready
+                status.model = .ready
             } catch {
-                modelState = .failed(error.localizedDescription)
+                status.model = .failed(error.localizedDescription)
             }
         }
     }
@@ -48,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         while !(AXIsProcessTrusted() && controller.hotkeys.start()) {
             try? await Task.sleep(for: .seconds(1.5))
         }
-        hotkeyActive = true
+        status.hotkeyActive = true
     }
 
     // MARK: - Menü
@@ -56,27 +61,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let microphoneAllowed = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        menu.addItem(NSMenuItem(title: statusText(microphoneAllowed), action: nil, keyEquivalent: ""))
-        if !microphoneAllowed { add("Allow Microphone…", #selector(openMicrophoneSettings), to: menu) }
-        if !hotkeyActive { add("Allow Accessibility…", #selector(openAccessibilitySettings), to: menu) }
-        if case .failed = modelState { add("Reload Model", #selector(retryModel), to: menu) }
+        status.refreshMicrophone()
+        let title = status.isReady ? "Ready: \(Settings.triggerKey.title)" : status.text
+        menu.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
+        if !status.microphoneAllowed { add("Allow Microphone…", #selector(openMicrophoneSettings), to: menu) }
+        if !status.hotkeyActive { add("Allow Accessibility…", #selector(openAccessibilitySettings), to: menu) }
+        if case .failed = status.model { add("Reload Model", #selector(retryModel), to: menu) }
 
         menu.addItem(.separator())
         if !controller.history.entries.isEmpty { add("Copy Last Dictation", #selector(copyLast), to: menu) }
         add("Settings…", #selector(openSettings), to: menu).keyEquivalent = ","
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Mumbl", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-    }
-
-    private func statusText(_ microphoneAllowed: Bool) -> String {
-        switch modelState {
-        case .failed(let reason): return "Model error: \(reason)"
-        case .downloading(let fraction): return "Downloading model: \(Int(fraction * 100))%"
-        case .loading: return "Preparing model…"
-        case .ready:
-            return microphoneAllowed && hotkeyActive ? "Ready: \(Settings.triggerKey.title)" : "Permissions missing"
-        }
     }
 
     @discardableResult
@@ -88,12 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func retryModel() { loadModel() }
-    @objc private func openMicrophoneSettings() { openPrivacySettings("Privacy_Microphone") }
-    @objc private func openAccessibilitySettings() { openPrivacySettings("Privacy_Accessibility") }
-
-    private func openPrivacySettings(_ pane: String) {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
-    }
+    @objc private func openMicrophoneSettings() { status.openMicrophoneSettings() }
+    @objc private func openAccessibilitySettings() { status.openAccessibilitySettings() }
 
     @objc private func openSettings() { settingsWindow.show() }
 

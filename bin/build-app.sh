@@ -11,10 +11,11 @@ swift build -c release --arch arm64
 BIN="$(swift build -c release --arch arm64 --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/Mumbl" "$APP/Contents/MacOS/Mumbl"
 strip -x "$APP/Contents/MacOS/Mumbl"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 codesign --force --options runtime --entitlements Resources/Mumbl.entitlements --sign "$IDENTITY" "$APP"
 codesign --verify --strict "$APP"
