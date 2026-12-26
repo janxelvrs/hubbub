@@ -28,9 +28,9 @@ if let flag = CommandLine.arguments.firstIndex(of: "--transcribe"), CommandLine.
 // Diagnose der Aufnahme: nimmt 2 Sekunden auf und gibt nur Messwerte aus, kein Audio.
 if CommandLine.arguments.contains("--test-microphone") {
     print("Permission: \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) (3 = allowed)")
-    for device in AVCaptureDevice.DiscoverySession(
-        deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices {
-        print("Device: \(device.localizedName) [\(device.uniqueID)] suspended=\(device.isSuspended)")
+    let usable = Microphone.all().map(\.uniqueID)
+    for device in Microphone.connected() {
+        print("Device: \(device.localizedName) [\(device.uniqueID)] \(usable.contains(device.uniqueID) ? "usable" : "blocked")")
     }
     print("Default: \(AVCaptureDevice.default(for: .audio)?.localizedName ?? "none")")
     print("Lid closed: \(Microphone.isLidClosed()), selected: \(Microphone.selected()?.localizedName ?? "none")")
