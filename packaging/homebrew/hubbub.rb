@@ -1,6 +1,6 @@
 cask "hubbub" do
-  version "0.5.1"
-  sha256 "a468627f405aa54e3103e9a9983543d7ddaed1c271060ae0eb36add3b714ba4d"
+  version "0.5.2"
+  sha256 "2058ab9d4de23d2d643bd2a039d062c252a068e07aaabe2dde18e4c6d490e66d"
 
   url "https://github.com/janxelvrs/hubbub/releases/download/v#{version}/Hubbub-#{version}.dmg"
   name "Hubbub"
