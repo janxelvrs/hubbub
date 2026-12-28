@@ -22,6 +22,11 @@ struct TextPipeline {
         return text
     }
 
+    /// The replacements that `process` makes in the text.
+    func replacements(in raw: String) -> [Correction] {
+        replacer.changes(in: removeFillers ? Self.withoutFillers(raw) : raw)
+    }
+
     static func withoutFillers(_ text: String) -> String {
         var output: [String] = []
         var capitalizeNext = false
@@ -100,6 +105,17 @@ struct Replacer {
 
     private static func key(_ text: String) -> String {
         text.lowercased().split { $0.isWhitespace || $0 == "-" }.joined(separator: " ")
+    }
+
+    /// The replacements that `apply` makes in the text.
+    func changes(in text: String) -> [Correction] {
+        guard let regex else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard let range = Range(match.range, in: text), let target = targets[Self.key(String(text[range]))],
+                text[range] != target
+            else { return nil }
+            return Correction(heard: String(text[range]), corrected: target)
+        }
     }
 
     func apply(to text: String) -> String {

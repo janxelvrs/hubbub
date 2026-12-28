@@ -107,11 +107,39 @@ struct LearnerTests {
         let (learner, store) = make()
         for _ in 0..<2 { _ = learner.observe(original: "mit Marleen", edited: "mit Marlene") }
         #expect(store.replacements.count == 1)
-        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen") == [.forgot(Correction(heard: "Marleen", corrected: "Marlene"))])
+        let rule = Correction(heard: "Marleen", corrected: "Marlene")
+        let applied = Replacer(store.rules).changes(in: "mit marleen und Marlene")
+        #expect(applied == [Correction(heard: "marleen", corrected: "Marlene")])
+        #expect(TextPipeline(replacer: Replacer([Replacement(original: "Mars DM", replacement: "MassDM")]))
+            .replacements(in: "die Mars ähm DM") == [Correction(heard: "Mars DM", corrected: "MassDM")])
+        // Only if this replacement was made in this text.
+        let other = [Correction(heard: "Marlen", corrected: "Marlene")]
+        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen", applied: other).isEmpty)
+        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen").isEmpty)
+        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen", applied: applied) == [.forgot(rule)])
         #expect(store.replacements.isEmpty)
         // Replacements entered by hand stay.
         store.addReplacement("Marleen", "Marlene")
-        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen").isEmpty)
+        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen", applied: applied).isEmpty)
+        #expect(store.replacements.count == 1)
+    }
+
+    @Test func forgetsWhatWasLearnedFromAnIntermediateState() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, store) = make()
+        store.addWord("Maloum")
+        let text = UUID(), lesson = Correction(heard: "Malu", corrected: "Maloum")
+        #expect(learner.observe(original: "mit Malu", edited: "mit Maloum", text: text) == [.learned(lesson)])
+        #expect(learner.observe(original: "mit Malu", edited: "mit Maloum heute", text: text).isEmpty)
+        #expect(learner.observe(original: "mit Malu", edited: "mit Malu", text: text) == [.forgot(lesson)])
+        #expect(store.replacements.isEmpty)
+        // Another "Maloum" in the text does not hide that it was taken back.
+        let second = UUID()
+        #expect(learner.observe(original: "Maloum mit Malu", edited: "Maloum mit Maloum", text: second) == [.learned(lesson)])
+        #expect(learner.observe(original: "Maloum mit Malu", edited: "Maloum mit Malu", text: second) == [.forgot(lesson)])
+        // Doing it again counts again, and another text does not take it back.
+        #expect(learner.observe(original: "mit Malu", edited: "mit Maloum", text: text) == [.learned(lesson)])
+        #expect(learner.observe(original: "mit Malu", edited: "mit Malu").isEmpty)
         #expect(store.replacements.count == 1)
     }
 

@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class OverlayModel {
-    enum Phase: Equatable { case recording, transcribing, message(String), lesson(Lesson) }
+    enum Phase: Equatable { case recording, transcribing, message(String), lesson(Lesson, more: Int) }
 
     static let barCount = 24
     var phase: Phase = .recording
@@ -41,7 +41,7 @@ struct OverlayView: View {
 
     var body: some View {
         Group {
-            if case .lesson(let lesson) = model.phase { LessonView(lesson: lesson) } else { content }
+            if case .lesson(let lesson, let more) = model.phase { LessonView(lesson: lesson, more: more) } else { content }
         }
         .environment(\.colorScheme, .dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -106,6 +106,8 @@ struct OverlayView: View {
 /// Tiny note that the dictionary changed. Smaller than everything else, because nobody has to act on it.
 struct LessonView: View {
     let lesson: Lesson
+    /// How many further changes this note stands for.
+    var more = 0
 
     private var parts: (icon: String, title: String, correction: Correction) {
         switch lesson {
@@ -119,6 +121,7 @@ struct LessonView: View {
             Image(systemName: parts.icon).font(.system(size: 9, weight: .bold)).foregroundStyle(Color.brandGradient)
             Text(parts.title).foregroundStyle(.white.opacity(0.6))
             Text("\(parts.correction.heard) → \(parts.correction.corrected)").foregroundStyle(.white)
+            if more > 0 { Text("and \(more) more").foregroundStyle(.white.opacity(0.6)) }
         }
         .font(.system(size: 11, weight: .medium))
         .lineLimit(1)
@@ -167,17 +170,25 @@ final class Overlay {
         hideLater()
     }
 
-    /// Shows the note right away, or as soon as the overlay is no longer needed for something else.
-    func showLesson(_ lesson: Lesson) {
-        waitingLessons.append(lesson)
-        if !panel.isVisible { hide() }
+    /// Shows one note for all of them, right away or as soon as the overlay is no longer needed for something else.
+    func showLessons(_ lessons: [Lesson]) {
+        for lesson in lessons {
+            // Learned and taken back before anyone saw it: nothing to report.
+            if case .forgot(let correction) = lesson, let index = waitingLessons.firstIndex(of: .learned(correction)) {
+                waitingLessons.remove(at: index)
+            } else {
+                waitingLessons.append(lesson)
+            }
+        }
+        if !panel.isVisible, !waitingLessons.isEmpty { hide() }
     }
 
-    /// Makes room for the next waiting note, or disappears.
+    /// Makes room for the waiting notes, as a single one, or disappears.
     func hide() {
         hideTask?.cancel()
         guard !waitingLessons.isEmpty else { return panel.orderOut(nil) }
-        show(.lesson(waitingLessons.removeFirst()))
+        show(.lesson(waitingLessons[0], more: waitingLessons.count - 1))
+        waitingLessons = []
         hideLater()
     }
 

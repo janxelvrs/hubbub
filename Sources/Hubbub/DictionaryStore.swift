@@ -114,12 +114,11 @@ final class DictionaryStore {
         return error == nil
     }
 
-    /// Removes the learned replacement that the user just undid by hand, and returns it.
-    /// Replacements entered by the user always stay.
-    func forget(undoneBy correction: Correction) -> Correction? {
+    /// Removes a learned replacement and returns it. Replacements entered by the user always stay.
+    func forget(heard: String, corrected: String) -> Correction? {
         guard prepareChange(), let index = replacements.firstIndex(where: {
-            $0.learned == true && $0.replacement.lowercased() == correction.heard.lowercased()
-                && $0.original.lowercased() == correction.corrected.lowercased()
+            $0.learned == true && $0.original.lowercased() == heard.lowercased()
+                && $0.replacement.lowercased() == corrected.lowercased()
         }) else { return nil }
         let rule = replacements.remove(at: index)
         save()

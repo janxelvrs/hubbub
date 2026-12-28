@@ -32,7 +32,7 @@ final class Learner {
     private let isRealWord: @MainActor (String) -> Bool
     private var contents: Contents
     /// What was already counted in the current text, which can be evaluated several times.
-    private var counted: (text: UUID, corrections: [Correction])?
+    private var counted: (text: UUID, corrections: [Correction], learned: [Correction])?
 
     init(
         dictionary: DictionaryStore, file: URL = Settings.dataFolder.appending(path: "learning.json"),
@@ -46,31 +46,54 @@ final class Learner {
 
     /// Processes an edited text and returns what changed in the dictionary.
     /// Pass the same `text` when the user keeps editing, so that nothing counts twice.
-    func observe(original: String, edited: String, text: UUID = UUID()) -> [Lesson] {
+    /// `applied` are the replacements that were made in the original text.
+    func observe(original: String, edited: String, text: UUID = UUID(), applied: [Correction] = []) -> [Lesson] {
         var lessons: [Lesson] = []
         // Each correction counts only once per text.
-        var seen = counted?.text == text ? counted?.corrections ?? [] : []
+        var (seen, learned) = counted?.text == text ? (counted?.corrections ?? [], counted?.learned ?? []) : ([], [])
         var changed = false
-        for found in CorrectionFinder.corrections(from: original, to: edited) {
+        let found = CorrectionFinder.corrections(from: original, to: edited).map { found in
             let ownTerm = dictionary.ownTerm(found.corrected)
             // "maloum" typed in a hurry still means the "Maloum" from the dictionary.
-            let correction = Correction(heard: found.heard, corrected: ownTerm ?? found.corrected)
-            guard !seen.contains(where: { Self.same($0, correction) }) else { continue }
-            seen.append(correction)
+            return (correction: Correction(heard: found.heard, corrected: ownTerm ?? found.corrected), isOwnTerm: ownTerm != nil)
+        }
 
-            if let forgotten = dictionary.forget(undoneBy: correction) {
+        // The user kept editing and took back what was learned from an earlier state of this text.
+        // Text typed after the corrected word hides the correction, so the word itself must be gone too.
+        for correction in learned
+        where !found.contains(where: { Self.same($0.correction, correction) })
+            && Self.count(correction.corrected, in: edited) <= Self.count(correction.corrected, in: original) {
+            learned.removeAll { $0 == correction }
+            seen.removeAll { Self.same($0, correction) }
+            if let forgotten = dictionary.forget(heard: correction.heard, corrected: correction.corrected) {
+                lessons.append(.forgot(forgotten))
+            }
+        }
+
+        for (correction, isOwnTerm) in found where !seen.contains(where: { Self.same($0, correction) }) {
+            seen.append(correction)
+            // Undoing a replacement that was just made means it was wrong.
+            if applied.contains(where: { Self.same($0, Correction(heard: correction.corrected, corrected: correction.heard)) }),
+                let forgotten = dictionary.forget(heard: correction.corrected, corrected: correction.heard) {
                 lessons.append(.forgot(forgotten))
                 continue
             }
-            guard isCandidate(correction, isOwnTerm: ownTerm != nil) else { continue }
+            guard isCandidate(correction, isOwnTerm: isOwnTerm) else { continue }
             changed = true
-            guard increase(correction) >= neededCount(correction, isOwnTerm: ownTerm != nil) else { continue }
+            guard increase(correction) >= neededCount(correction, isOwnTerm: isOwnTerm) else { continue }
             contents.pending.removeAll { Self.same($0.correction, correction) }
-            if dictionary.learn(correction) { lessons.append(.learned(correction)) }
+            if dictionary.learn(correction) {
+                learned.append(correction)
+                lessons.append(.learned(correction))
+            }
         }
-        counted = (text, seen)
+        counted = (text, seen, learned)
         if changed { save() }
         return lessons
+    }
+
+    private static func count(_ term: String, in text: String) -> Int {
+        text.lowercased().components(separatedBy: term.lowercased()).count - 1
     }
 
     private func neededCount(_ correction: Correction, isOwnTerm: Bool) -> Int {
