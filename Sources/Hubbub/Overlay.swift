@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class OverlayModel {
-    enum Phase: Equatable { case recording, transcribing, message(String) }
+    enum Phase: Equatable { case recording, transcribing, message(String), lesson(Lesson) }
 
     static let barCount = 24
     var phase: Phase = .recording
@@ -33,11 +33,22 @@ struct OverlayView: View {
     }
 
     private var showsPreview: Bool {
-        if case .message = model.phase { return false }
-        return !model.preview.isEmpty
+        switch model.phase {
+        case .recording, .transcribing: !model.preview.isEmpty
+        case .message, .lesson: false
+        }
     }
 
     var body: some View {
+        Group {
+            if case .lesson(let lesson) = model.phase { LessonView(lesson: lesson) } else { content }
+        }
+        .environment(\.colorScheme, .dark)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, 2)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             if showsPreview {
                 Text(previewTail).lineSpacing(2).lineLimit(3).frame(width: 440, alignment: .leading)
@@ -51,9 +62,6 @@ struct OverlayView: View {
         .padding(.vertical, showsPreview ? 13 : 8)
         .background(Color(white: 0.09).opacity(0.94), in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.12)))
-        .environment(\.colorScheme, .dark)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .padding(.bottom, 2)
     }
 
     private var status: some View {
@@ -66,6 +74,8 @@ struct OverlayView: View {
                 Text("Transcribing…").foregroundStyle(.white.opacity(0.75))
             case .message(let text):
                 Text(text)
+            case .lesson:
+                EmptyView()
             }
         }
         .frame(height: 24)
@@ -93,11 +103,40 @@ struct OverlayView: View {
     }
 }
 
+/// Tiny note that the dictionary changed. Smaller than everything else, because nobody has to act on it.
+struct LessonView: View {
+    let lesson: Lesson
+
+    private var parts: (icon: String, title: String, correction: Correction) {
+        switch lesson {
+        case .learned(let correction): ("sparkles", "Learned", correction)
+        case .forgot(let correction): ("arrow.uturn.backward", "Forgot", correction)
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: parts.icon).font(.system(size: 9, weight: .bold)).foregroundStyle(Color.brandGradient)
+            Text(parts.title).foregroundStyle(.white.opacity(0.6))
+            Text("\(parts.correction.heard) → \(parts.correction.corrected)").foregroundStyle(.white)
+        }
+        .font(.system(size: 11, weight: .medium))
+        .lineLimit(1)
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(Color(white: 0.09).opacity(0.94), in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+        .padding(.horizontal, 20)
+    }
+}
+
 /// Small indicator at the bottom of the screen. Never takes focus or clicks.
 @MainActor
 final class Overlay {
     let model = OverlayModel()
     private var hideTask: Task<Void, Never>?
+    /// Corrections are often evaluated when the next recording starts. They wait until the overlay is free.
+    private var waitingLessons: [Lesson] = []
 
     private lazy var panel: NSPanel = {
         let panel = NSPanel(
@@ -125,15 +164,28 @@ final class Overlay {
 
     func showMessage(_ text: String) {
         show(.message(text))
+        hideLater()
+    }
+
+    /// Shows the note right away, or as soon as the overlay is no longer needed for something else.
+    func showLesson(_ lesson: Lesson) {
+        waitingLessons.append(lesson)
+        if !panel.isVisible { hide() }
+    }
+
+    /// Makes room for the next waiting note, or disappears.
+    func hide() {
+        hideTask?.cancel()
+        guard !waitingLessons.isEmpty else { return panel.orderOut(nil) }
+        show(.lesson(waitingLessons.removeFirst()))
+        hideLater()
+    }
+
+    private func hideLater() {
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(3))
             if !Task.isCancelled { self?.hide() }
         }
-    }
-
-    func hide() {
-        hideTask?.cancel()
-        panel.orderOut(nil)
     }
 
     private func show(_ phase: OverlayModel.Phase) {

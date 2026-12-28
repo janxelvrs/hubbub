@@ -1,12 +1,20 @@
 import AppKit
 
+enum Lesson: Equatable {
+    case learned(Correction)
+    /// The user undid a learned replacement, so it is gone again.
+    case forgot(Correction)
+}
+
 /// Counts corrections and turns them into replacements once they repeat.
 @MainActor
 final class Learner {
     /// How often the same correction must occur. If the heard word is a real word itself,
     /// a replacement is riskier and needs more evidence.
     static let requiredCount = 2
-    static let requiredCountForRealWords = 3
+    static let extraCountForRealWords = 1
+    /// The dictionary already contains the corrected word, so it is no typo and no one-time change.
+    static let requiredCountForOwnTerms = 1
     private static let maxPending = 300
     private static let allowed = CharacterSet.letters.union(.decimalDigits).union(CharacterSet(charactersIn: " -'’."))
 
@@ -23,6 +31,8 @@ final class Learner {
     private let file: URL
     private let isRealWord: @MainActor (String) -> Bool
     private var contents: Contents
+    /// What was already counted in the current text, which can be evaluated several times.
+    private var counted: (text: UUID, corrections: [Correction])?
 
     init(
         dictionary: DictionaryStore, file: URL = Settings.dataFolder.appending(path: "learning.json"),
@@ -34,35 +44,57 @@ final class Learner {
         contents = (try? JSONDecoder().decode(Contents.self, from: Data(contentsOf: file))) ?? Contents()
     }
 
-    /// Processes an edited text and returns the replacements learned from it.
-    func observe(original: String, edited: String) -> [Correction] {
-        var learned: [Correction] = []
+    /// Processes an edited text and returns what changed in the dictionary.
+    /// Pass the same `text` when the user keeps editing, so that nothing counts twice.
+    func observe(original: String, edited: String, text: UUID = UUID()) -> [Lesson] {
+        var lessons: [Lesson] = []
         // Each correction counts only once per text.
-        var found: [Correction] = []
-        for correction in CorrectionFinder.corrections(from: original, to: edited)
-        where !found.contains(where: { Self.same($0, correction) }) {
-            found.append(correction)
-        }
-        for correction in found where isCandidate(correction) {
-            let count = increase(correction)
-            let needed = consistsOfRealWords(correction.heard) ? Self.requiredCountForRealWords : Self.requiredCount
-            guard count >= needed else { continue }
+        var seen = counted?.text == text ? counted?.corrections ?? [] : []
+        var changed = false
+        for found in CorrectionFinder.corrections(from: original, to: edited) {
+            let ownTerm = dictionary.ownTerm(found.corrected)
+            // "maloum" typed in a hurry still means the "Maloum" from the dictionary.
+            let correction = Correction(heard: found.heard, corrected: ownTerm ?? found.corrected)
+            guard !seen.contains(where: { Self.same($0, correction) }) else { continue }
+            seen.append(correction)
+
+            if let forgotten = dictionary.forget(undoneBy: correction) {
+                lessons.append(.forgot(forgotten))
+                continue
+            }
+            guard isCandidate(correction, isOwnTerm: ownTerm != nil) else { continue }
+            changed = true
+            guard increase(correction) >= neededCount(correction, isOwnTerm: ownTerm != nil) else { continue }
             contents.pending.removeAll { Self.same($0.correction, correction) }
-            if dictionary.learn(correction) { learned.append(correction) }
+            if dictionary.learn(correction) { lessons.append(.learned(correction)) }
         }
-        if !found.isEmpty { save() }
-        return learned
+        counted = (text, seen)
+        if changed { save() }
+        return lessons
     }
 
-    private func isCandidate(_ correction: Correction) -> Bool {
+    private func neededCount(_ correction: Correction, isOwnTerm: Bool) -> Int {
+        // "Maloums" to "Maloum" is probably grammar, even though the term is known.
+        let isSure = isOwnTerm && !Self.isInflection(correction)
+        return (isSure ? Self.requiredCountForOwnTerms : Self.requiredCount)
+            + (consistsOfRealWords(correction.heard) ? Self.extraCountForRealWords : 0)
+    }
+
+    /// Only the ending differs, by one or two letters.
+    private static func isInflection(_ correction: Correction) -> Bool {
+        let a = correction.heard.lowercased(), b = correction.corrected.lowercased()
+        return (a.hasPrefix(b) || b.hasPrefix(a)) && abs(a.count - b.count) <= 2
+    }
+
+    private func isCandidate(_ correction: Correction, isOwnTerm: Bool) -> Bool {
         // Only names and terms: "gehen" to "gehe" is grammar and must never become a rule.
-        guard !consistsOfRealWords(correction.corrected) else { return false }
+        guard isOwnTerm || !consistsOfRealWords(correction.corrected) else { return false }
         // The comma separates spellings in replacements.
         guard !correction.heard.contains(","), !correction.corrected.contains(",") else { return false }
         // The edit may come from the app or web page instead of the user, so no symbols or invisible characters.
         guard correction.corrected.unicodeScalars.allSatisfy(Self.allowed.contains) else { return false }
         // A rule that changes the user's own terms again would conflict with the existing ones.
-        return !dictionary.isOwnTerm(correction.heard)
+        return dictionary.ownTerm(correction.heard) == nil
     }
 
     private func consistsOfRealWords(_ text: String) -> Bool {

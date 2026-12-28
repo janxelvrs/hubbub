@@ -214,11 +214,12 @@ final class DictationController {
                 }
                 if didPaste, let app, let field {
                     let pastedAt = ProcessInfo.processInfo.systemUptime
+                    let textID = UUID()
                     Task { [editWatcher, weak self] in
                         await editWatcher.start(pasted: text, app: app, field: field) {
                             // Without a key press, the app or web page changed the text and not the user.
                             guard let self, self.hotkeys.lastKeyPress > pastedAt else { return }
-                            self.learn(from: $0, to: $1)
+                            self.learn(from: $0, to: $1, text: textID)
                         }
                     }
                 }
@@ -233,11 +234,11 @@ final class DictationController {
         if didPaste { try? await Task.sleep(for: .milliseconds(250)) }
     }
 
-    private func learn(from original: String, to edited: String) {
+    private func learn(from original: String, to edited: String, text: UUID) {
         guard Settings.isOn(Settings.learn) else { return }
-        let learned = learner.observe(original: original, edited: edited)
-        guard let first = learned.first, !active else { return }
-        overlay.showMessage("Learned: \(first.heard) → \(first.corrected)" + (learned.count > 1 ? " and \(learned.count - 1) more" : ""))
+        for lesson in learner.observe(original: original, edited: edited, text: text) {
+            overlay.showLesson(lesson)
+        }
     }
 
     private func cancel() {

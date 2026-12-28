@@ -114,8 +114,22 @@ final class DictionaryStore {
         return error == nil
     }
 
-    func isOwnTerm(_ text: String) -> Bool {
-        (vocabulary + replacements.map(\.replacement)).contains { $0.lowercased() == text.lowercased() }
+    /// Removes the learned replacement that the user just undid by hand, and returns it.
+    /// Replacements entered by the user always stay.
+    func forget(undoneBy correction: Correction) -> Correction? {
+        guard prepareChange(), let index = replacements.firstIndex(where: {
+            $0.learned == true && $0.replacement.lowercased() == correction.heard.lowercased()
+                && $0.original.lowercased() == correction.corrected.lowercased()
+        }) else { return nil }
+        let rule = replacements.remove(at: index)
+        save()
+        return error == nil ? Correction(heard: rule.original, corrected: rule.replacement) : nil
+    }
+
+    /// The term as it is spelled in the dictionary, or nil if it is not in there.
+    func ownTerm(_ text: String) -> String? {
+        let terms = vocabulary + replacements.map(\.replacement)
+        return terms.contains(text) ? text : terms.first { $0.lowercased() == text.lowercased() }
     }
 
     func removeReplacement(_ id: UUID) {

@@ -82,6 +82,52 @@ struct LearnerTests {
         #expect(make().0.observe(original: "Marleen mit marleen", edited: "Marlene mit Marlene").isEmpty)
     }
 
+    @Test func evaluatingTheSameTextAgainCountsOnlyOnce() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, _) = make()
+        let text = UUID()
+        for _ in 0..<3 { #expect(learner.observe(original: "treffe Marleen", edited: "treffe Marlene", text: text).isEmpty) }
+        #expect(learner.observe(original: "treffe Marleen", edited: "treffe Marlene").count == 1)
+    }
+
+    @Test func learnsOwnTermsAtOnceInTheirOwnSpelling() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, store) = make()
+        store.addWord("Maloum")
+        #expect(learner.observe(original: "mit Malu", edited: "mit maloum") == [.learned(Correction(heard: "Malu", corrected: "Maloum"))])
+        // A real word needs a second time, and so does a different ending.
+        store.addWord("Marz")
+        #expect(learner.observe(original: "mit Mars", edited: "mit Marz").isEmpty)
+        #expect(learner.observe(original: "mit Mars", edited: "mit Marz").count == 1)
+        #expect(learner.observe(original: "mit Maloums", edited: "mit Maloum").isEmpty)
+    }
+
+    @Test func forgetsWhatTheUserUndoes() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (learner, store) = make()
+        for _ in 0..<2 { _ = learner.observe(original: "mit Marleen", edited: "mit Marlene") }
+        #expect(store.replacements.count == 1)
+        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen") == [.forgot(Correction(heard: "Marleen", corrected: "Marlene"))])
+        #expect(store.replacements.isEmpty)
+        // Replacements entered by hand stay.
+        store.addReplacement("Marleen", "Marlene")
+        #expect(learner.observe(original: "mit Marlene", edited: "mit Marleen").isEmpty)
+        #expect(store.replacements.count == 1)
+    }
+
+    @Test func reportsEditsAfterAPauseAndAtTheEnd() {
+        let start = ContinuousClock.now
+        var progress = EditProgress(original: "a", at: start)
+        #expect(progress.update("a", at: start + .seconds(10)) == nil)
+        #expect(progress.update("ab", at: start + .seconds(11)) == nil)
+        #expect(progress.update("abc", at: start + .seconds(14)) == nil)
+        #expect(progress.update("abc", at: start + .seconds(18)) == "abc")
+        #expect(progress.update("abc", at: start + .seconds(30)) == nil)
+        #expect(progress.finish() == nil)
+        #expect(progress.update("abcd", at: start + .seconds(31)) == nil)
+        #expect(progress.finish() == "abcd")
+    }
+
     @Test func neverRewritesOwnTerms() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let (learner, store) = make()
