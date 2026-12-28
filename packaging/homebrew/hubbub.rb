@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 cask "hubbub" do
-  version "0.6.0"
-  sha256 "164ce96ee3a1ee29e46f0d66605da6d31b150d95726374800c2a06fa9a68baba"
+  version "0.7.0"
+  sha256 "f8277e31ffa813b05297cd4d8127dbb83a1188e59cf2c9a3e364e38c007d9f63"
 
   url "https://github.com/janxelvrs/hubbub/releases/download/v#{version}/Hubbub-#{version}.dmg"
   name "Hubbub"

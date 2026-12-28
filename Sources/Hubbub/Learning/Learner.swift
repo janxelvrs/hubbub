@@ -147,6 +147,8 @@ final class Learner {
 
     /// German or English, according to the macOS spell checker.
     static func spellCheck(_ word: String) -> Bool {
+        // The spell checker accepts everything with a digit, but "4Based" is a name.
+        guard !word.contains(where: \.isNumber) else { return false }
         let checker = NSSpellChecker.shared
         return ["de", "en"].filter(checker.availableLanguages.contains).contains { language in
             checker.checkSpelling(

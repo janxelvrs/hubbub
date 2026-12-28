@@ -167,5 +167,18 @@ struct LearnerTests {
         #expect(Learner.spellCheck("gehen"))
         #expect(Learner.spellCheck("window"))
         #expect(!Learner.spellCheck("Xqztlu"))
+        #expect(!Learner.spellCheck("4Based"))
+    }
+
+    @Test func learnsNamesWithDigitsFromRegularWords() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = DictionaryStore(file: folder.appending(path: "d.json"))
+        let learner = Learner(dictionary: store, file: folder.appending(path: "l.json"))
+        // "Five based" consists of regular words, so it takes one more time.
+        for _ in 0..<2 { #expect(learner.observe(original: "Five based.", edited: "5Based.").isEmpty) }
+        #expect(learner.observe(original: "Five based.", edited: "5Based.").count == 1)
+        store.addWord("4Based")
+        #expect(learner.observe(original: "Auf Four based.", edited: "Auf 4based.").isEmpty)
+        #expect(learner.observe(original: "Four based.", edited: "4Based.") == [.learned(Correction(heard: "Four based", corrected: "4Based"))])
     }
 }
