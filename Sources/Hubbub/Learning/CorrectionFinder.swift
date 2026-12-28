@@ -89,7 +89,25 @@ enum CorrectionFinder {
     private static func isSimilar(_ correction: Correction) -> Bool {
         let a = letters(correction.heard), b = letters(correction.corrected)
         guard (3...maxLetters).contains(a.count), (3...maxLetters).contains(b.count), a != b || correction.heard.contains(where: { " -".contains($0) }) else { return false }
-        return 1 - Double(distance(a, b)) / Double(max(a.count, b.count)) >= minimumSimilarity
+        // "Forbest" sounds like "4Based", so digits are also compared the way they are spoken.
+        return similarity(a, b) >= minimumSimilarity
+            || spokenDigits.contains { similarity(spoken(a, $0), spoken(b, $0)) >= minimumSimilarity }
+    }
+
+    private static func similarity(_ a: [Character], _ b: [Character]) -> Double {
+        1 - Double(distance(a, b)) / Double(max(a.count, b.count))
+    }
+
+    private static let spokenDigits = [
+        ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"],
+        ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"],
+    ]
+
+    private static func spoken(_ letters: [Character], _ digits: [String]) -> [Character] {
+        letters.flatMap { letter -> [Character] in
+            guard let digit = letter.wholeNumberValue, digits.indices.contains(digit) else { return [letter] }
+            return Array(digits[digit])
+        }
     }
 
     private static func letters(_ text: String) -> [Character] {

@@ -74,7 +74,11 @@ struct MenuPanel: View {
             if case .failed = status.model {
                 IconButton(title: "Reload model", icon: "arrow.clockwise", tint: .brand, action: retryModel)
             }
+            Text(Updater.version).font(.system(size: 10).monospacedDigit()).foregroundStyle(.tertiary)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .accessibilityLabel("Version \(Updater.version)")
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var permissions: some View {

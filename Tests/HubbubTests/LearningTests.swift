@@ -13,6 +13,12 @@ struct CorrectionFinderTests {
         ])
     }
 
+    @Test func comparesDigitsAsSpoken() {
+        #expect(find("auf Forbest heute", "auf 4Based heute") == [Correction(heard: "Forbest", corrected: "4Based")])
+        #expect(find("das Vierbest", "das 4Based") == [Correction(heard: "Vierbest", corrected: "4Based")])
+        #expect(find("auf Tisch heute", "auf 4Based heute").isEmpty)
+    }
+
     @Test func ignoresEverythingElse() {
         #expect(find("Das ist gut.", "Das ist gut. Und noch ein Satz mehr.").isEmpty)
         #expect(find("Das ist wirklich gut", "Das ist gut").isEmpty)
@@ -180,5 +186,8 @@ struct LearnerTests {
         store.addWord("4Based")
         #expect(learner.observe(original: "Auf Four based.", edited: "Auf 4based.").isEmpty)
         #expect(learner.observe(original: "Four based.", edited: "4Based.") == [.learned(Correction(heard: "Four based", corrected: "4Based"))])
+        // Not a regular word and the name is known, so once is enough.
+        #expect(learner.observe(original: "Auf Forbest.", edited: "Auf 4Based.") == [.learned(Correction(heard: "Forbest", corrected: "4Based"))])
+        #expect(Replacer(store.rules).apply(to: "bei forbest und four based") == "bei 4Based und 4Based")
     }
 }
